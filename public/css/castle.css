@@ -220,3 +220,95 @@ body.lobbying .caption{display:none}
 .lobby-links{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
 .seg button{white-space:nowrap;padding:0 11px}
 .lobby-set label{grid-template-columns:6em auto}
+
+/* ================= heraldic palette: the gold and black of the arms ================= */
+:root{--gold:#e2b23a;--gold-hi:#f6d878;--gold-lo:#8f6f1e}
+
+/* ================= backdrop: the castle by night ================= */
+.backdrop{position:absolute;inset:0;z-index:0;overflow:hidden;background:#04050b;--veil:.7}
+.bd-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bd-stars .tw{animation:bd-twinkle 4.5s ease-in-out infinite}
+.bd-stars .t1{animation-delay:-1.2s}
+.bd-stars .t2{animation-delay:-2.4s;animation-duration:6s}
+.bd-stars .t3{animation-delay:-3.3s;animation-duration:3.6s}
+@keyframes bd-twinkle{50%{opacity:.15}}
+.bd-three g{animation:bd-pulse 6s ease-in-out infinite}
+.bd-three .s1{animation-delay:-2s}
+.bd-three .s2{animation-delay:-4s}
+@keyframes bd-pulse{50%{opacity:.7}}
+.bd-clouds.a{animation:bd-drift 90s ease-in-out infinite alternate}
+.bd-clouds.b{animation:bd-drift 130s ease-in-out infinite alternate-reverse}
+@keyframes bd-drift{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
+.lit ellipse{animation:bd-flicker 3.2s ease-in-out infinite}
+.lit.l1 ellipse{animation-duration:2.6s;animation-delay:-.8s}
+.lit.l2 ellipse{animation-duration:4.1s;animation-delay:-1.7s}
+.lit.l3 ellipse{animation-duration:3.7s;animation-delay:-2.2s}
+.lit.l4 ellipse{animation-duration:2.9s;animation-delay:-.3s}
+@keyframes bd-flicker{0%,100%{opacity:1}40%{opacity:.6}55%{opacity:.9}70%{opacity:.5}}
+.glint{transform-box:fill-box;transform-origin:center;animation:bd-glint 3.4s ease-in-out infinite}
+.glint.g1{animation-delay:-1.1s}
+.glint.g2{animation-delay:-2.3s}
+@keyframes bd-glint{50%{transform:scaleX(.55)}}
+.bd-flag{transform-box:fill-box;transform-origin:left center;animation:bd-flag 2.8s ease-in-out infinite}
+@keyframes bd-flag{50%{transform:skewY(7deg) scaleX(.92)}}
+.bd-fog.f1{animation:bd-fog 80s linear infinite alternate}
+.bd-fog.f2{animation:bd-fog 110s linear infinite alternate-reverse}
+.bd-fog.f3{animation:bd-fog 95s linear infinite alternate}
+@keyframes bd-fog{from{transform:translateX(-220px)}to{transform:translateX(220px)}}
+.bd-tint{position:absolute;inset:0;opacity:0;transition:opacity 2.5s;pointer-events:none}
+.backdrop[data-mood=dawn] .bd-tint{opacity:1;background:linear-gradient(to top,rgba(255,150,70,.30),rgba(190,110,120,.16) 40%,rgba(60,60,110,.05) 75%)}
+.backdrop[data-mood=ember] .bd-tint{opacity:1;background:radial-gradient(60% 50% at 40% 66%,rgba(255,110,40,.30),rgba(120,20,30,.12) 55%,transparent 80%)}
+.bd-stars,.bd-three{transition:opacity 2.5s}
+.backdrop[data-mood=dawn] .bd-stars,.backdrop[data-mood=dawn] .bd-three{opacity:.35}
+.bd-embers{position:absolute;inset:0;opacity:0;transition:opacity 2s;pointer-events:none}
+.backdrop[data-mood=ember] .bd-embers{opacity:1}
+.bd-embers i{position:absolute;bottom:32%;width:3px;height:3px;border-radius:50%;background:#ffb057;box-shadow:0 0 6px #ff8a2a;animation:bd-ember 8s linear infinite;opacity:0}
+@keyframes bd-ember{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(40px,-46vh);opacity:0}}
+.bd-veil{position:absolute;inset:0;background:radial-gradient(95% 78% at 50% 40%,rgba(4,5,10,.94),rgba(4,5,10,.74) 55%,rgba(4,5,10,.22) 100%);opacity:var(--veil);transition:opacity 1.4s;pointer-events:none}
+.bd-vignette{position:absolute;inset:0;box-shadow:inset 0 0 200px 40px #000;background:linear-gradient(to top,rgba(0,0,0,.7),transparent 32%);pointer-events:none}
+.tv{background:#04050b}
+.tv::before,.tv::after{content:none}
+.tv-top{align-items:center}
+.tv-brand{display:flex;align-items:center;gap:12px;letter-spacing:.24em;color:var(--gold-hi);white-space:nowrap}
+.tv-brand .crest{width:30px;height:auto;filter:drop-shadow(0 2px 6px #000)}
+.crest{display:block;height:auto}
+.knot-rule{display:block;width:min(60vw,520px);height:auto;color:var(--gold)}
+.titlecard{display:grid;justify-items:center;gap:12px}
+.titlecard .crest{width:min(19vh,160px);filter:drop-shadow(0 12px 30px #000)}
+.titlecard h1{text-shadow:0 4px 40px #000,0 0 60px rgba(226,178,58,.35)}
+.titlecard p{margin:0 auto;text-shadow:0 2px 12px #000}
+.caption .line,.ring-mid .line{text-shadow:0 2px 14px #000,0 0 3px #000}
+.cam b,.cam span{text-shadow:0 1px 6px #000}
+
+/* lobby as three framed panels over the castle */
+.lobby{align-items:stretch;gap:2.2vw}
+.lobby>div{background:rgba(5,6,10,.66);border:1px solid rgba(226,178,58,.3);box-shadow:inset 0 0 0 4px rgba(5,6,10,.5),inset 0 0 0 5px rgba(226,178,58,.12),0 20px 50px rgba(0,0,0,.5);padding:20px 22px}
+.lobby-head{display:flex;gap:16px;align-items:center;margin-bottom:6px}
+.lobby-head .crest{width:74px;flex:none}
+.house{font:600 clamp(30px,3.4vw,52px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold-hi);margin:0}
+.join-row{display:flex;gap:16px;align-items:center}
+.lobby .code{font-size:clamp(40px,4.6vw,72px);letter-spacing:.16em}
+.lobby .qr{width:min(21vh,170px)}
+.lobby-players{align-self:stretch}
+.lobby-set{align-content:start}
+
+/* phone and landing page */
+.pcrest{display:grid;justify-items:center;margin:6px 0 2px}
+.pcrest .crest{width:92px;filter:drop-shadow(0 8px 18px #000)}
+body.phone{background:radial-gradient(120% 60% at 50% 0%,#141b2e,#05060a 70%) fixed}
+.home{position:relative;overflow:hidden}
+.home>*:not(.backdrop){position:relative;z-index:1}
+.home .crest{width:120px;filter:drop-shadow(0 10px 26px #000)}
+
+.bd-vignette{box-shadow:inset 0 0 180px 30px #000;background:linear-gradient(to top,rgba(0,0,0,.5),transparent 22%)}
+.tv-bottom{background:linear-gradient(transparent,rgba(0,0,0,.72) 50%)}
+.tv-main.center .titlecard{align-self:start;margin-top:1vh}
+.titlecard h1{font-size:clamp(48px,7.6vw,128px)}
+.backdrop[data-mood=ember] .bd-tint{background:radial-gradient(60% 50% at 40% 72%,rgba(255,110,40,.30),rgba(120,20,30,.12) 55%,transparent 80%)}
+
+.titlecard .crest{width:min(17vh,140px)}
+.titlecard h1{font-size:clamp(44px,6.8vw,112px)}
+
+.bd-vignette{box-shadow:inset 0 0 160px 20px #000;background:linear-gradient(to top,rgba(0,0,0,.36),transparent 18%)}
+@keyframes bd-pulse{50%{opacity:.82}}
+.lobby>div{background:rgba(5,6,10,.84)}

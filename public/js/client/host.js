@@ -2,7 +2,7 @@
    and tells each phone only what that seat may know. Development build: the screen's browser holds the game state. */
 (function () {
   'use strict';
-  const C = window.CASTLE, U = C.util, E = C.engine, A = C.agents, D = C.season, L = C.lines, P = C.portraits, N = C.net, AU = C.audio;
+  const C = window.CASTLE, U = C.util, E = C.engine, A = C.agents, D = C.season, L = C.lines, P = C.portraits, N = C.net, AU = C.audio, BD = C.backdrop, K = C.crest;
   const $ = s => document.querySelector(s), esc = U.esc;
   const MISSIONS = ['maze', 'chests', 'vault', 'clockwork', 'gallery', 'cipher', 'bells', 'map'];
   let S = null, link = null, net = N.settings(), room = '', players = {}, prompts = {}, answers = {}, got = {}, notes = {}, hooks = {};
@@ -19,7 +19,14 @@
   function note(pid, text) { if (!pid) return; (notes[pid] = notes[pid] || []).push({ day: S ? S.day : 0, text }); if (notes[pid].length > 12) notes[pid].shift(); }
   function meta(text) { $('#tvMeta').textContent = text; }
   function fund() { $('#tvFund').textContent = S ? U.money(S.fund) : ''; }
-  function scene(html, cls) { const m = $('#tvMain'), same = cls === 'lobby-scene' && m.dataset.cls === cls; m.dataset.cls = cls || ''; m.className = 'tv-main ' + (cls || '') + (same ? ' in' : ''); m.innerHTML = html; document.body.classList.toggle('lobbying', cls === 'lobby-scene'); if (!same) { void m.offsetWidth; m.classList.add('in'); } }
+  const VEIL = { 'lobby-scene': 0.35, gallery: 0.84, 'roam-scene': 0.82, 'table-scene': 0.86, 'table-scene fire': 0.8, 'cut-scene': 0.93, center: 0.84 };
+  function scene(html, cls) {
+    const m = $('#tvMain'), same = cls === 'lobby-scene' && m.dataset.cls === cls;
+    m.dataset.cls = cls || ''; m.className = 'tv-main ' + (cls || '') + (same ? ' in' : ''); m.innerHTML = html;
+    document.body.classList.toggle('lobbying', cls === 'lobby-scene');
+    BD.mood(null, VEIL[cls] != null ? VEIL[cls] : 0.84);
+    if (!same) { void m.offsetWidth; m.classList.add('in'); }
+  }
   function cameo(id, opts) {
     opts = opts || {}; const c = who(id), out = S.out.find(o => o.id === id);
     return `<figure class="cam ${opts.cls || ''} ${out && !opts.fresh ? 'out' : ''}" data-id="${esc(id)}">${P.svg(c.portrait)}<figcaption><b>${esc(c.short)}</b>${opts.job === false ? '' : `<span>${esc(c.playedBy ? 'played by ' + c.playedBy : c.job)}</span>`}${opts.tag ? `<em>${esc(opts.tag)}</em>` : ''}</figcaption></figure>`;
@@ -47,7 +54,7 @@
     }
   }
   function hush() { $('#tvCaption').innerHTML = ''; }
-  async function card(big, small, seconds) { scene(`<div class="titlecard"><h1>${esc(big)}</h1>${small ? `<p>${esc(small)}</p>` : ''}</div>`, 'center'); AU.sfx('reveal'); await wait(seconds || 2.8); }
+  async function card(big, small, seconds, crest) { scene(`<div class="titlecard">${crest ? K.svg({ scroll: true }) : ''}<h1>${esc(big)}</h1>${K.divider()}${small ? `<p>${esc(small)}</p>` : ''}</div>`, 'center'); BD.mood(null, 0.28); AU.sfx('reveal'); await wait(seconds || 2.8); }
   function clock(seconds) { stopClock(); const bar = $('#tvClock'), t0 = seconds; let left = seconds; bar.hidden = false; timer = setInterval(() => { if (paused) return; left -= 0.25 * FAST; bar.firstElementChild.style.width = Math.max(0, left / t0 * 100) + '%'; bar.dataset.left = Math.ceil(Math.max(0, left)); if (left <= 0) stopClock(); }, 250); }
   function stopClock() { clearInterval(timer); timer = null; $('#tvClock').hidden = true; }
 
@@ -120,8 +127,10 @@
     if (S) return;
     meta('Lobby'); const url = N.joinLink(net), list = Object.keys(players);
     scene(`<div class="lobby">
-      <div class="lobby-join"><div class="qr">${qr(url)}</div><div><p class="eyebrow">Join on your phone</p><h1 class="code">${esc(room)}</h1><p class="small">Point your phone's camera at the code and open the link.</p>
-        <p class="small" id="lobbyNet">${esc(netText())}</p><p class="lobby-links"><button class="btn small quiet" id="copyLink">Copy the join link</button><button class="btn small quiet" id="setNet">Use my own Supabase</button></p></div></div>
+      <div class="lobby-join"><div class="lobby-head">${K.svg({ scroll: true })}<div><h1 class="house">Castle ${esc(K.house())}</h1><p class="small">A season of trust and betrayal</p></div></div>
+        <div class="join-row"><div class="qr">${qr(url)}</div><div><p class="eyebrow">Join on your phone</p><h2 class="code">${esc(room)}</h2></div></div>
+        <p class="small">Point your phone's camera at the code and open the link.</p>
+        <p class="small" id="lobbyNet">${esc(netText())}</p><p class="lobby-links"><button class="btn small quiet" id="copyLink">Copy the join link</button><button class="btn small quiet" id="setNet">Use my own Supabase</button></p></div>
       <div class="lobby-players"><p class="eyebrow">${list.length ? list.length + ' at the door' : 'Waiting for the first guest'}</p><div class="cast-grid n${Math.max(4, Math.min(16, list.length))}">${list.map(pid => `<figure class="cam">${P.svg(players[pid].portrait || P.random(C.rng(hash(pid))))}<figcaption><b>${esc(players[pid].name)}</b></figcaption></figure>`).join('')}</div></div>
       <div class="lobby-set">
         <label>Contestants<span class="seg" data-set="size">${[8, 10, 12, 16].map(n => `<button class="${settings.size === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</span></label>
@@ -164,15 +173,15 @@
       fund(); sync();
     },
     async arrival() {
-      meta('Arrival'); AU.music('title'); AU.ambience('rain');
-      await card('The Castle', 'A season begins', 3.4);
+      meta('Arrival'); AU.music('title'); AU.ambience('rain'); BD.mood('night');
+      await card('Castle ' + K.house(), 'A season begins', 4, true);
       scene(grid(S.order, {}), 'gallery');
       await say(L.host.welcome(S));
       await ask(S.humans, 'role', () => ({}), { seconds: 90, label: 'Opening their letters:' });
       await say(L.host.sealed());
     },
     async breakfast(S2, info) {
-      meta('Day ' + S.day + ' · Breakfast'); AU.music('castle'); AU.ambience('hall');
+      meta('Day ' + S.day + ' · Breakfast'); AU.music('castle'); AU.ambience('hall'); BD.mood('dawn');
       await card('Day ' + S.day, 'Breakfast', 2.4);
       scene(grid(S.alive.concat(info.murdered ? [info.murdered] : []), { fresh: true }), 'gallery');
       if (info.murdered) mark(info.murdered, 'pending');
@@ -183,7 +192,7 @@
       await wait(2);
     },
     async freeRoam(S2, o) {
-      meta('Day ' + S.day + ' · ' + (o.phase === 'morning' ? 'Morning in the castle' : 'Before the Round Table')); AU.music('castle'); AU.ambience('fire');
+      meta('Day ' + S.day + ' · ' + (o.phase === 'morning' ? 'Morning in the castle' : 'Before the Round Table')); AU.music('castle'); AU.ambience('fire'); BD.mood(o.phase === 'morning' ? 'dawn' : 'night');
       scene(`<div class="roam"><div>${grid(S.alive, { job: false })}</div><div class="feed"><p class="eyebrow">Seen and overheard</p><ul id="feed"></ul></div></div>`, 'roam-scene');
       await say(o.phase === 'morning' ? L.host.morning() : L.host.strategy()); hush();
       clock(o.seconds);
@@ -199,7 +208,7 @@
     },
     async playMission(S2, m) {
       const people = E.livingHumans(S), playId = C.missions.get(m.id) ? m.id : MISSIONS.find(id => C.missions.get(id));
-      meta((S.day > S.settings.days ? 'Finale' : 'Day ' + S.day) + ' · Mission'); AU.music('mission');
+      meta((S.day > S.settings.days ? 'Finale' : 'Day ' + S.day) + ' · Mission'); AU.music('mission'); BD.mood('dawn');
       if (!playId || !people.length) { await say(L.host.missionNone()); return A.simMission(S, m.id, m.max, m.shield); }
       const def = C.missions.get(playId);
       await card(def.title, def.tagline, 3);
@@ -221,7 +230,7 @@
       await say(L.host.result(S, rec)); await wait(2);
     },
     async roundTable(S2, t) {
-      meta(t.fire ? 'The fire' : 'Day ' + S.day + ' · The Round Table'); AU.music('roundtable'); AU.ambience('fire');
+      meta(t.fire ? 'The fire' : 'Day ' + S.day + ' · The Round Table'); AU.music('roundtable'); AU.ambience('fire'); BD.mood('ember');
       scene(ring(S.alive), 'table-scene');
       await say(t.fire ? L.host.fireAgain() : L.host.table()); hush();
       const total = t.seconds * (t.fire ? 0.85 : 0.62), gap = U.clamp(total / Math.max(1, t.statements) - 7, 3, 14), t0 = Date.now();
@@ -272,8 +281,8 @@
       mark(info.id, 'out'); await wait(4);
     },
     async nightfall(S2, m) {
-      meta('Day ' + S.day + ' · Night'); AU.music('night'); AU.ambience('wind');
-      scene('<div class="titlecard night"><h1>Night</h1><p>The castle sleeps. Most of it.</p></div>', 'center');
+      meta('Day ' + S.day + ' · Night'); AU.music('night'); AU.ambience('wind'); BD.mood('night');
+      scene(`<div class="titlecard night"><h1>Night</h1>${K.divider()}<p>The castle sleeps. Most of it.</p></div>`, 'center'); BD.mood(null, 0.25);
       await say(L.host.night()); hush();
       const people = E.livingHumans(S);
       const res = await ask(people, 'night', seat => m.humanTraitors.includes(seat)
@@ -291,8 +300,8 @@
       await say(L.host.done()); await wait(1.5);
     },
     async intermission() { meta('Intermission'); AU.music('title'); await card('Intermission', 'The season resumes when you press Skip, or in three minutes', 2); await say(L.host.intermission()); clock(180); await wait(180); stopClock(); },
-    async finaleIntro(S2, info) { meta('Finale'); AU.music('finale'); await card('The Finale', S.alive.length + ' remain', 3); scene(grid(S.alive, {}), 'gallery'); await say(L.host.finale(S, info)); },
-    async fireIntro() { meta('The fire'); AU.music('finale'); AU.ambience('fire'); AU.sfx('flame'); scene(ring(S.alive), 'table-scene fire'); await say(L.host.fire()); },
+    async finaleIntro(S2, info) { meta('Finale'); AU.music('finale'); BD.mood('night'); await card('The Finale', S.alive.length + ' remain', 3.4, true); scene(grid(S.alive, {}), 'gallery'); await say(L.host.finale(S, info)); },
+    async fireIntro() { meta('The fire'); AU.music('finale'); AU.ambience('fire'); AU.sfx('flame'); BD.mood('ember'); scene(ring(S.alive), 'table-scene fire'); await say(L.host.fire()); },
     async fireChoices(S2, o) { const mid = $('#ringMid'); if (mid) mid.innerHTML = '<p class="line">End the game, or banish again? Choose on your phones.</p>'; return ask(o.humans, 'fire', () => ({ round: o.round }), { seconds: 60, def: 'banish', label: 'Still deciding:' }); },
     async fireReveal(S2, info) {
       scene(`<div class="votes"><div class="ballot" id="ballot"></div><ul class="tally">${info.choices.map(c => `<li data-id="${esc(c.id)}"><b>${esc(nm(c.id))}</b><em id="fc-${esc(c.id)}">…</em></li>`).join('')}</ul></div>`, 'center');
@@ -301,12 +310,12 @@
     },
     async ending(S2, r) {
       meta('The end'); AU.music('finale'); hush();
-      await card(r.side === 'F' ? 'The Faithful win' : 'The Traitors win', '', 3.2);
+      await card(r.side === 'F' ? 'The Faithful win' : 'The Traitors win', '', 3.6, true);
       scene(`<div class="ending"><p class="eyebrow">${r.side === 'F' ? 'The Faithful share' : 'The Traitors take'} ${U.money(r.fund)}${settings.stakes ? ' · ' + esc(settings.stakes) : ''}</p>${grid(r.winners, { fresh: true, tag: U.money(r.share) + ' each' })}</div>`, 'center');
       await say(L.host.end(S, r)); await wait(5);
     },
     async directorsCut(S2, recap) {
-      meta("The Director's Cut"); AU.music('castle'); hush();
+      meta("The Director's Cut"); AU.music('castle'); hush(); BD.mood('night');
       const role = id => recap.traitorHistory.some(h => h.id === id) ? 'T' : 'F';
       const rows = recap.timeline.map(t => `<li><span>Day ${t.day > S.settings.days ? 'F' : t.day}</span>${esc(t.text)}</li>`).join('');
       const acc = S.order.filter(id => recap.accuracy[id].total).map(id => ({ id, a: recap.accuracy[id] })).sort((x, y) => y.a.right / y.a.total - x.a.right / x.a.total).slice(0, 8);
@@ -358,11 +367,13 @@
   document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'n' || e.key === 'N') { if (skipNow) skipNow(); } if (e.key === ' ') { e.preventDefault(); $('#tvPause').click(); } });
 
   /* ---------- start ---------- */
+  BD.mount(document.querySelector('.tv'));
+  $('.tv-brand').innerHTML = K.svg() + '<span>Castle ' + esc(K.house()) + '</span>';
   try { saved = JSON.parse(localStorage.getItem('castle-host') || 'null'); } catch (e) { saved = null; }
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   room = net.room || (saved && saved.room) || U.range(4).map(() => letters[Math.floor(Math.random() * letters.length)]).join('');
   net.room = room; net.secret = net.secret || (saved && saved.room === room && saved.secret) || N.newSecret();
   connect(); lobby();
   setInterval(() => { if (!paused) sync(); }, 2500);
-  window.__host = { io, ask, state: () => S, players: () => players, skip: () => skipNow && skipNow(), link: () => N.joinLink(net), net: () => link };
+  window.__host = { io, ask, card, state: () => S, players: () => players, skip: () => skipNow && skipNow(), link: () => N.joinLink(net), net: () => link };
 })();

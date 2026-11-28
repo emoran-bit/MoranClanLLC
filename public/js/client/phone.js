@@ -39,14 +39,14 @@
 
   const screens = {
     join() {
-      if (!room || !(net.secret || net.local || (net.url && net.key))) return page('The Castle', '<p class="lead">Point your camera at the code on the big screen to take your seat.</p><p class="dim">This page needs the link inside that code.</p>');
-      return page('The Castle', `<p class="lead">Take a seat at the table.</p><p class="dim">Room ${esc(room)}</p>
+      if (!room || !(net.secret || net.local || (net.url && net.key))) return page('Castle ' + esc(C.crest.house()), '<div class="pcrest">' + C.crest.svg({ scroll: true }) + '</div><p class="lead">Point your camera at the code on the big screen to take your seat.</p><p class="dim">This page needs the link inside that code.</p>');
+      return page('Castle ' + esc(C.crest.house()), `<div class="pcrest">${C.crest.svg({ scroll: true })}</div><p class="lead">Take a seat at the table.</p><p class="dim">Room ${esc(room)}</p>
         <label class="fld">Your name<input id="jName" value="${esc(name)}" maxlength="16" autocomplete="off" placeholder="First name"></label>
         <div class="facepick">${cameo(face(), 'big')}<button class="btn small" id="jFace">Another face</button></div>
         <p class="err" id="jErr">${status === 'error' ? 'Cannot reach the game yet. Check your connection.' : ''}</p>`,
         '<button class="btn primary" id="jGo">Take your seat</button>');
     },
-    wait() { return page('You are in', `<div class="center">${cameo(face(), 'big')}<p class="lead">${esc(name)}</p><p>Watch the big screen. The season begins when everyone has arrived.</p><p class="dim">${status === 'online' ? 'Connected' : 'Connecting…'} to room ${esc(room)}</p></div>`, '<button class="btn quiet" id="jLeave">Change my name</button>'); },
+    wait() { return page('You are in', `<div class="pcrest">${C.crest.svg()}</div><div class="center">${cameo(face(), 'big')}<p class="lead">${esc(name)}</p><p>Watch the big screen. The season begins when everyone has arrived.</p><p class="dim">${status === 'online' ? 'Connected' : 'Connecting…'} to room ${esc(room)}</p></div>`, '<button class="btn quiet" id="jLeave">Change my name</button>'); },
     sent() { return page('Sent', '<div class="center"><p class="lead">Eyes on the big screen.</p><p class="dim">Keep your phone to yourself.</p></div>'); },
     idle() {
       if (me.watching || !me.seat) return page('Watching', '<div class="center"><p class="lead">You are watching this season from the gallery.</p></div>');

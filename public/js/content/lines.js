@@ -78,7 +78,7 @@
   L.proposal = (S, p) => p.kind === 'recruit' ? `${nm(S, p.id)} wants to recruit ${nm(S, p.target)}: "${cap(nm(S, p.target))} ${WHY.trusted}."` : `${nm(S, p.id)} wants ${nm(S, p.target)} gone: "${cap(nm(S, p.target))} ${WHY[p.why] || WHY.quiet}."`;
 
   L.host = {
-    welcome: S => ['Good evening, and welcome to my castle.', `${S.order.length} of you have come to win a fortune. Some of you have come to steal it.`, 'Among you sit the Traitors. By night they murder. By day they smile.', 'The rest of you are Faithful. Find the Traitors, banish them, and the gold is yours.', 'Look to your phones. Your fate is sealed inside.'],
+    welcome: S => ['Good evening, and welcome to Castle ' + (C.crest ? C.crest.house() : 'Moran') + '.', `${S.order.length} of you have come to win a fortune. Some of you have come to steal it.`, 'Among you sit the Traitors. By night they murder. By day they smile.', 'The rest of you are Faithful. Find the Traitors, banish them, and the gold is yours.', 'Look to your phones. Your fate is sealed inside.'],
     sealed: () => ['Now you know what you are. Tell no one.'],
     breakfast: (S, info) => info.first ? ['Day one. Eat well. Every chair is filled, which will not last.'] : info.murdered ? ['Last night the Traitors met.', `${nm(S, info.murdered)} will not be joining us. ${nm(S, info.murdered)} has been murdered.`] : ['Last night the Traitors met.', 'And yet every chair is filled. Ask yourselves why.'],
     morning: () => ['The castle is yours until the mission. Talk. Listen. Decide whom you believe.'],

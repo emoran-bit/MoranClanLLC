@@ -1,3 +1,4 @@
 /* Connection settings for phones. The Project URL and the anon (publishable) key are public values by design.
    Never put a service_role key or any other secret in this file. */
-window.CASTLE_CONFIG = { supabaseUrl: '', supabaseKey: '' };
+/* house: the family name shown on the castle, the shield and the scroll. */
+window.CASTLE_CONFIG = { house: 'Moran', supabaseUrl: '', supabaseKey: '' };
