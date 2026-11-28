@@ -1,0 +1,117 @@
+/* House of Traitors: the scenes built on full-body characters, the lobby, the pause, and the mission stage. */
+.fig{display:inline-block;line-height:0}
+.fig svg,.fig img{height:100%;width:auto;display:block}
+
+/* ---------- a line of standing contestants ---------- */
+.lineup{display:flex;justify-content:center;align-items:flex-end;gap:calc(1.2rem - var(--n,8)*.05rem);flex-wrap:nowrap;width:100%;padding:0 2rem}
+.who{margin:0;display:flex;flex-direction:column;align-items:center;gap:.5rem;position:relative;animation:whoIn .7s both;animation-delay:calc(var(--i,0)*70ms);transition:filter .6s,opacity .6s,transform .4s}
+@keyframes whoIn{from{opacity:0;transform:translateY(1.2rem)}to{opacity:1;transform:none}}
+.lineup .who .fig{height:var(--h,24rem);filter:drop-shadow(0 .8rem 1rem rgba(0,0,0,.55))}
+.who figcaption{display:flex;flex-direction:column;align-items:center;gap:.15rem;text-align:center}
+.who figcaption b{font:600 1.35rem/1 var(--display,'Cormorant Garamond',serif);color:#E8DFCC;letter-spacing:.02em;white-space:nowrap}
+.who figcaption .ai{font:500 .62rem/1 var(--caps,'Jost',sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#B9B1A1;border:1px solid rgba(185,177,161,.45);padding:.18rem .4rem;border-radius:.2rem}
+.who figcaption em{font:500 .72rem/1 var(--caps,'Jost',sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#B49B65;font-style:normal}
+.who.out{filter:grayscale(1) brightness(.55);opacity:.7}
+.who.pending .fig{animation:none}
+.who.speaking{transform:translateY(-.3rem)} .who.speaking figcaption b{color:#fff}
+.who.target figcaption b{color:#d9a0a8} .who.lead figcaption b{color:#e6c97a}
+.s-lineup,.s-breakfast{display:flex;align-items:flex-end;padding-bottom:6.5rem}
+.talk{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:1.2rem;padding-bottom:3rem}
+.talk .hint{font:400 1.25rem/1.3 var(--text,'EB Garamond',serif);color:#B9B1A1}
+.talk .eyebrow{font-size:1rem}
+.feed-line{list-style:none;margin:0;padding:0;font:italic 400 1.1rem/1.4 var(--text,'EB Garamond',serif);color:#B9B1A1;text-align:center;min-height:3rem}
+
+/* ---------- the Round Table with seated contestants ---------- */
+.rt{position:absolute;inset:0}
+.rt-top{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.rt.fire .rt-top,.rt:not(.photo) .rt-top{background:radial-gradient(ellipse at 50% 40%,#3a2a22,#1b120e 60%,#0d0806);box-shadow:0 0 0 .18rem #8c7647,0 1.6rem 3rem rgba(0,0,0,.7);z-index:10}
+.rt-seat{position:absolute;transform:translate(-50%,-100%) scale(var(--s,1));transform-origin:50% 100%}
+.rt-seat .who{gap:.25rem}
+.rt-seat.far .fig{height:var(--seat)} .rt-seat.near .fig{height:calc(var(--seat)*.92)}
+.rt-seat.far{z-index:5}
+.rt-seat.near .who{flex-direction:column}
+.rt-seat .who figcaption b{font-size:1.15rem;text-shadow:0 0 .5rem #000,0 0 .2rem #000}
+.rt-seat.far .who figcaption{position:absolute;bottom:100%;margin-bottom:.2rem}
+.rt-seat .seal{position:absolute;top:-.6rem;right:-.4rem;min-width:2rem;height:2rem;border-radius:50%;background:#542C33;color:#E8DFCC;font:700 1.2rem/2rem var(--display,serif);text-align:center;opacity:0;transform:scale(.4);transition:.3s;box-shadow:0 .2rem .6rem rgba(0,0,0,.6);font-style:normal}
+.rt-seat .seal.on{opacity:1;transform:none} .rt-seat .seal.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.35)}}
+.ring-lines{position:absolute;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+.ring-lines path{fill:none;stroke:#B49B65;stroke-width:.14;opacity:0;stroke-dasharray:.6 .5;transition:opacity .3s}
+.ring-lines path.on{opacity:.9} .ring-lines path.hostile{stroke:#c9737f} .ring-lines path.support{stroke:#8fb59a}
+.ring-mid{position:absolute;transform:translate(-50%,-50%);width:44rem;text-align:center;z-index:45}
+.ring-mid .who-l{font:500 .85rem/1 var(--caps,'Jost',sans-serif);letter-spacing:.22em;text-transform:uppercase;color:#B49B65;margin:0 0 .5rem}
+.ring-mid .line{font:500 1.7rem/1.25 var(--display,serif);color:#E8DFCC;margin:0;text-shadow:0 .1rem .8rem #000}
+.ring-mid .name{font:600 3.4rem/1 var(--display,serif);color:#fff;margin:0;text-shadow:0 .1rem 1rem #000} .ring-mid .name.small{font-size:2.1rem}
+
+/* ---------- mission briefing and stage ---------- */
+.brief{max-width:74rem;text-align:center}
+.brief h1{font:600 4.4rem/1 var(--display,serif);color:#E8DFCC;margin:.4rem 0}
+.brief .tag{font:italic 400 1.5rem/1.3 var(--text,serif);color:#B9B1A1;margin:0 0 1.6rem}
+.brief-cols{display:grid;grid-template-columns:1.2fr 1fr;gap:2.4rem;text-align:left}
+.brief ol,.brief ul{margin:0;padding:0 0 0 1.4rem;font:400 1.35rem/1.35 var(--text,serif);color:#E8DFCC}
+.brief ul{list-style:none;padding:0} .brief li{margin:0 0 .7rem} .brief ul b{display:block;font:500 .8rem/1.2 var(--caps,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:#B49B65}
+.s-mission{padding:0 !important}
+.mission-stage{position:absolute;inset:0}
+.practice-flag{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);margin:0;font:500 .85rem/1 var(--caps,sans-serif);letter-spacing:.2em;text-transform:uppercase;color:#141615;background:#B49B65;padding:.45rem .9rem;border-radius:.2rem;z-index:60}
+.mtoken{display:inline-block;height:100%} .mtoken .fig{height:100%}
+.board .facts{font:italic 400 1.05rem/1.4 var(--text,serif);color:#B9B1A1;margin-top:1rem}
+.banish .who .fig{height:30rem} .banish .who figcaption b{font-size:2.2rem}
+#verdict.isT{color:#d9a0a8} #verdict.isF{color:#cfe0c8}
+.ending .lineup{margin-top:1rem}
+.cut-cast{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem .6rem} .cut-cast .fig{height:7rem} .cut-cast .who.isT em{color:#d9a0a8}
+
+/* ---------- lobby ---------- */
+.lobby2{position:absolute;inset:0;display:grid;grid-template-columns:1fr 24rem;grid-template-rows:auto 1fr;gap:1rem 2rem;padding:1rem 3rem 1.2rem}
+.lobby2 .lobby-stage{display:flex;flex-direction:column;gap:.7rem;align-items:flex-start}
+.lobby2 .terms{display:grid;grid-template-columns:repeat(2,auto);gap:.55rem 2rem}
+.lobby2 .counts{margin:.2rem 0 0;font:500 1.5rem/1 var(--display,serif);color:#E8DFCC} .lobby2 .counts b{color:#e6c97a;font-size:1.9rem}
+.lobby2 .lobby-note{margin:0;font:400 1.15rem/1.3 var(--text,serif);color:#B9B1A1}
+.lobby2 .lobby-err{margin:0;color:#d9a0a8;font:500 1.1rem/1.3 var(--text,serif)}
+.lobby2 .invite{grid-row:1 / span 2;grid-column:2;align-self:start}
+.lobby2 .invite-net.ok{color:#9fc7a8}
+.lobby2 .lobby-players{grid-column:1;display:flex;flex-direction:column;justify-content:flex-end;gap:.5rem;min-height:0}
+.lobby2 .lobby-players .lineup{justify-content:flex-start;padding:0}
+
+/* ---------- pause ---------- */
+.tv-pause{position:absolute;inset:0;z-index:200;background:rgba(10,12,11,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center;backdrop-filter:blur(.4rem)}
+.tv-pause[hidden]{display:none}
+.tv-pause h1{font:600 5rem/1 var(--display,serif);color:#E8DFCC;margin:0}
+.tv-pause p{font:400 1.4rem/1.3 var(--text,serif);color:#B9B1A1;margin:0;max-width:52rem}
+.tv-pause .ready{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin:1rem 0}
+.tv-pause .ready span{font:500 .9rem/1 var(--caps,sans-serif);letter-spacing:.14em;text-transform:uppercase;padding:.55rem .9rem;border:1px solid rgba(185,177,161,.4);border-radius:.25rem;color:#B9B1A1}
+.tv-pause .ready span.on{background:#253B32;border-color:#B49B65;color:#E8DFCC}
+
+/* ---------- phone ---------- */
+.pcam .fig{height:100%;width:100%} .pcam .fig svg{width:100%;height:100%}
+.pstand{display:flex;justify-content:center;margin:.4rem 0} .pstand .fig{height:42vh;max-height:340px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
+.seated-ok{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;font:500 12px/1 var(--caps,'Jost',sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#9fc7a8}
+.seated-ok i{width:9px;height:9px;border-radius:50%;background:#7fb08a;box-shadow:0 0 0 4px rgba(127,176,138,.2)}
+.studio-root,.shared-root{position:fixed;inset:0;z-index:5;overflow:auto;display:flex;flex-direction:column}
+.shared-root .phase{text-align:center;margin:4px 0 0} .shared-pad{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+
+/* lobby controls: laid out so nothing overlaps at any table size */
+.lobby2{grid-template-rows:auto minmax(0,1fr)}
+.lobby2 .lockup,.lobby2 .lobby-stage > :first-child{transform:scale(.62);transform-origin:0 0;margin-bottom:-4.2rem}
+.lobby2 .terms{display:grid;grid-template-columns:auto;gap:.45rem}
+.lobby2 .term{display:grid;grid-template-columns:11rem auto;align-items:center;gap:1rem}
+.lobby2 .term-k{font:500 .78rem/1 var(--caps,'Jost',sans-serif);letter-spacing:.2em;text-transform:uppercase;color:#B49B65}
+.lobby2 .seg{display:flex;gap:.4rem;flex-wrap:nowrap;position:static}
+.lobby2 .seg button{position:static;font:500 1.05rem/1 var(--text,'EB Garamond',serif);color:#B9B1A1;background:rgba(20,22,21,.55);border:1px solid rgba(185,177,161,.3);border-radius:.25rem;padding:.42rem .8rem;cursor:pointer;white-space:nowrap}
+.lobby2 .seg button::after,.lobby2 .seg button::before{display:none}
+.lobby2 .seg button.on{background:#253B32;border-color:#B49B65;color:#E8DFCC}
+.lobby2 #stakes{font:italic 400 1.1rem/1 var(--text,serif);background:transparent;border:0;border-bottom:1px solid rgba(180,155,101,.5);color:#E8DFCC;padding:.3rem 0;width:16rem}
+.lobby2 .lobby-go{margin-top:.2rem} .lobby2 .lobby-go .btn{animation:none}
+.lobby2 .lobby-players .lineup .who .fig{height:min(var(--h),100%)}
+.lobby2 .lobby-players{overflow:hidden}
+
+/* In a mission each player's piece is their own character, standing on the square: a full figure, not a disc. */
+.lg-fig-art:has(.mtoken){border-radius:0;overflow:visible;background:none !important;box-shadow:none !important;border:0 !important}
+.lg-fig-art > .mtoken{position:absolute;left:50%;bottom:-8%;width:auto !important;height:230% !important;transform:translateX(-50%);filter:drop-shadow(0 .25rem .3rem rgba(0,0,0,.7))}
+.lg-fig-art > .mtoken .fig{height:100%;width:auto} .lg-fig-art > .mtoken .fig svg{height:100%;width:auto}
+
+/* the lobby line-up scales to the room left under the controls, so nobody is cropped */
+.lobby2 .lobby-players{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:visible}
+.lobby2 .lobby-players .lineup{height:100%;align-items:flex-end}
+.lobby2 .lobby-players .lineup .who{height:100%;justify-content:flex-end;min-height:0}
+.lobby2 .lobby-players .lineup .who .fig{height:calc(100% - 2.2rem);max-height:var(--h);min-height:0}
+.lg-fig-n{z-index:3}

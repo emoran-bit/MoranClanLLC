@@ -7,6 +7,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/castle.css">
 <link rel="stylesheet" href="css/scene.css">
+<link rel="stylesheet" href="css/figure.css">
+<link rel="stylesheet" href="css/lantern.css">
+<link rel="stylesheet" href="css/stage.css">
 <title>House of Traitors</title>
 <body class="screen">
 <div class="tv">
@@ -16,6 +19,7 @@
     <div class="tv-purse" hidden><span class="tv-purse-label">Prize fund</span><span class="tv-fund" id="tvFund"></span><span class="tv-stakes" id="tvStakes"></span></div>
   </header>
   <main class="tv-main" id="tvMain"></main>
+  <div class="tv-pause" id="tvPauseCard" hidden></div>
   <footer class="tv-bottom">
     <div class="caption" id="tvCaption" aria-live="polite"></div>
     <div class="tv-bar"><div id="tvWait"></div>
@@ -29,20 +33,15 @@
   </footer>
 </div>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/vendor/mqtt.min.js"></script>
 <script src="config.js"></script>
 <script src="js/core/ns.js"></script>
-<script src="js/content/cast.js"></script>
 <script src="js/client/portraits.js"></script>
 <script src="js/client/backdrop.js"></script>
 <script src="js/client/audio.js"></script>
-<script src="js/missions/kit.js"></script>
-<script>["maze","chests","vault","clockwork","gallery","cipher","bells","map"].forEach(function (id) { var s = document.createElement("script"); s.src = "js/missions/" + id + ".js"; s.async = false; s.onerror = function () {}; document.head.appendChild(s); });</script>
-<script src="js/core/engine.js"></script>
-<script src="js/ai/agents.js"></script>
-<script src="js/core/season.js"></script>
-<script src="js/content/lines.js"></script>
-<script src="js/client/net.js"></script>
-<script src="js/client/host.js"></script>
+<script src="js/client/figure.js"></script>
+<script src="js/shared/registry.js"></script>
+<script src="js/shared/lantern.js"></script>
+<script src="js/client/link.js"></script>
+<script src="js/client/screen.js"></script>
 </body>
 </html>

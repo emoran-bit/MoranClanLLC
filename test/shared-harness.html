@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" class="harness">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared mission harness</title>
+<link rel="stylesheet" href="../public/css/castle.css">
+<style>
+  html.harness,html.harness body{height:auto;min-height:100%}
+  html.harness body{overflow:auto;background:#0c0e0d;margin:0;font:16px/1.4 system-ui,sans-serif;color:#E8DFCC}
+  .h-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 12px;font-size:14px;background:#1b1f1d;border-bottom:1px solid #3a403c}
+  .h-bar button{min-height:36px;padding:0 14px;border-radius:5px;border:1px solid #7C6A42;background:#22362e;color:#E8DFCC;font:600 13px system-ui,sans-serif;cursor:pointer}
+  .h-bar button[aria-pressed=true]{background:#B49B65;color:#141615}
+  .h-bar code{color:#D8C491}
+  .h-room{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding:12px}
+  .h-tv{position:relative;flex:none;aspect-ratio:16/9;display:grid;grid-template-rows:auto minmax(0,1fr);background:radial-gradient(120% 90% at 50% 0%,#1d2622,#0c0e0d 70%);overflow:hidden;outline:1px solid #3a403c}
+  .h-tv-top{display:flex;justify-content:space-between;align-items:center;padding:1.1rem 2.4rem .5rem;font:500 .92rem/1 var(--caps);letter-spacing:.38em;text-transform:uppercase;color:#D8C491}
+  .h-tv-top b{font:600 1.7rem/1 var(--display);letter-spacing:.14em;color:#E8DFCC}
+  .h-tv-root{position:relative;min-height:0}
+  .h-phone{position:relative;flex:none;width:390px;height:780px;display:grid;grid-template-rows:260px 520px;background:linear-gradient(#16201c,#0c0e0d);outline:1px solid #3a403c;overflow:hidden}
+  .h-phone-top{padding:16px 16px 0;display:grid;align-content:start;gap:8px}
+  .h-phone-top h4{margin:0;font:600 24px/1 var(--display);color:#D8C491}
+  .h-phone-top .who{display:flex;align-items:center;gap:10px;font:500 12px/1 var(--caps);letter-spacing:.24em;text-transform:uppercase;color:#B49B65}
+  .h-phone-top p{margin:0;font:15px/1.3 var(--text);color:#B9B1A1}
+  .h-phone-root{position:relative;min-height:0}
+  .h-disc{display:grid!important;place-items:center;width:100%;height:100%;border-radius:50%;color:#141615;font:700 15px/1 system-ui,sans-serif;container-type:size}
+  .h-disc span{font-size:42cqw}
+  .who .h-disc{width:30px;height:30px;font-size:13px}
+  .who .h-disc span{font-size:13px}
+  .h-result{margin:0 12px 20px;padding:10px 14px;background:#1b1f1d;border:1px solid #3a403c;font:13px/1.4 ui-monospace,monospace;white-space:pre-wrap;color:#B9B1A1}
+  body.only-tv .h-bar,body.only-tv .h-phone,body.only-tv .h-result{display:none}
+  body.only-tv .h-room{padding:0}
+</style>
+</head>
+<body>
+<div class="h-bar">
+  <button id="h-pause" type="button">Pause</button>
+  <button id="h-auto" type="button" aria-pressed="false">Play itself</button>
+  <button id="h-restart" type="button">Restart</button>
+  <span>clock <code id="h-clock">0.0</code></span>
+  <span id="h-info"></span>
+</div>
+<div class="h-room" id="h-room"></div>
+<pre class="h-result" id="h-result" hidden></pre>
+<script src="../public/js/core/ns.js"></script>
+<script src="../public/js/shared/registry.js"></script>
+<script src="shared-harness.js"></script>
+</body>
+</html>

@@ -4,5 +4,8 @@
   "buildCommand": null,
   "outputDirectory": "public",
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "functions": {
+    "api/game.js": { "maxDuration": 15, "includeFiles": "{server/**,public/js/core/**,public/js/ai/**,public/js/content/**,public/js/shared/**,public/js/client/portraits.js,public/js/client/figure.js}" }
+  }
 }

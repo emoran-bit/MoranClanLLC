@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/castle.css">
+<title>House of Traitors: set-up</title>
+<style>
+  body{background:#141615;color:#E8DFCC;font:18px/1.5 'EB Garamond',Georgia,serif;margin:0;padding:32px 20px}
+  main{max-width:760px;margin:0 auto}
+  h1{font:600 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:0 0 6px}
+  .sub{color:#B9B1A1;margin:0 0 24px}
+  ol{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+  li{border:1px solid rgba(185,177,161,.3);border-radius:8px;padding:14px 16px;background:rgba(37,59,50,.25);display:grid;grid-template-columns:28px 1fr;gap:12px}
+  li i{width:22px;height:22px;border-radius:50%;border:2px solid #B9B1A1;margin-top:3px}
+  li.ok i{background:#7fb08a;border-color:#7fb08a} li.bad i{background:#a8525e;border-color:#a8525e} li.wait i{border-style:dashed}
+  li b{display:block;font:600 20px/1.2 'Cormorant Garamond',Georgia,serif}
+  li p{margin:4px 0 0;color:#B9B1A1} li.ok p.fix{display:none}
+  code{font:14px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px;color:#E8DFCC}
+  .all{margin:22px 0;padding:14px 16px;border-radius:8px;font:600 22px/1.2 'Cormorant Garamond',Georgia,serif}
+  .all.ok{background:#253B32} .all.bad{background:#542C33}
+  a{color:#B49B65}
+</style>
+<main>
+  <h1>Set-up</h1>
+  <p class="sub">What this house needs before a game, checked live. This page shows whether each thing is in place. It never shows a key.</p>
+  <div class="all" id="all">Checking…</div>
+  <ol id="list"></ol>
+  <p class="sub" style="margin-top:22px">After changing anything in Vercel, redeploy once (Deployments → the latest → Redeploy), then reload this page. <a href="./">Back to the house</a></p>
+</main>
+<script src="js/core/ns.js"></script>
+<script src="js/client/link.js"></script>
+<script>
+(async function () {
+  const LK = CASTLE.link, list = document.getElementById('list'), all = document.getElementById('all');
+  const items = [
+    ['url', 'Server address', 'Vercel → project moran-clan → Settings → Environment Variables → add <code>SUPABASE_URL</code>. The value is the Project URL shown in Supabase under Connect (it looks like https://xxxxxxxx.supabase.co).'],
+    ['publishable', 'Public key', 'Add <code>SUPABASE_PUBLISHABLE_KEY</code> in the same place. The value is the publishable key from Supabase → Project Settings → API Keys (it starts sb_publishable_). This one is not a secret.'],
+    ['secret', 'Secret key', 'Add <code>SUPABASE_SECRET_KEY</code> in the same place, marked Sensitive. The value is the secret key from Supabase → Project Settings → API Keys (it starts sb_secret_). Paste it only into Vercel: never into a chat, an email or a file.'],
+    ['database', 'Game tables', 'The game’s tables are not in the database yet. They are created by the file supabase/migrations/20261128000000_game.sql in the repository.'],
+    ['signin', 'Guest sign-in', 'Supabase → Authentication → Sign In / Providers → turn on “Allow anonymous sign-ins”. This gives each phone its own private session without anyone making an account.'],
+    ['session', 'This device can sign in', 'The sign-in service refused this device. If guest sign-in was only just switched on, wait a minute and reload.'],
+    ['room', 'The server can open a table', 'The server could not open a table. Check the three values above and redeploy.'],
+    ['live', 'Live updates', 'This device could not listen for live updates. The game still works without them, a little more slowly. In Supabase → Realtime → Settings, check that Realtime is enabled.']
+  ];
+  const st = {}; const draw = () => { list.innerHTML = items.map(i => `<li class="${st[i[0]] === true ? 'ok' : st[i[0]] === false ? 'bad' : 'wait'}"><i></i><div><b>${i[1]}</b><p>${st[i[0]] === true ? 'In place.' : st[i[0]] === false ? 'Missing.' : 'Not checked yet.'}</p>${st[i[0]] === false ? '<p class="fix">' + i[2] + '</p>' : ''}</div></li>`).join(''); const bad = items.filter(i => st[i[0]] === false).length, wait = items.filter(i => st[i[0]] == null).length; all.className = 'all ' + (bad ? 'bad' : wait ? '' : 'ok'); all.textContent = bad ? bad + (bad === 1 ? ' thing is' : ' things are') + ' missing. The first one listed as missing is the one to fix next.' : wait ? 'Checking…' : 'Everything is in place. The house is ready for a game.'; };
+  draw();
+  let h = {}; try { h = await (await fetch('/api/game?op=health')).json(); } catch (e) {}
+  st.url = !!h.url; st.publishable = !!h.publishable; st.secret = !!h.secret; st.database = h.url && h.publishable && h.secret ? !!h.database : null; st.signin = h.signin == null ? null : !!h.signin; draw();
+  if (!(st.url && st.publishable && st.secret)) return;
+  try { await LK.session(); st.session = true; if (st.signin == null) st.signin = true; } catch (e) { st.session = false; if (e.message === 'signin_off') st.signin = false; } draw();
+  if (!st.session || !st.database) return;
+  const r = await LK.api({ op: 'create' }); st.room = !!r.ok; draw(); if (!r.ok) return;
+  const w = LK.watch(r.code, () => {}, () => {}); let n = 0; const iv = setInterval(() => { n++; if (w.live()) { st.live = true; clearInterval(iv); w.stop(); draw(); } else if (n > 40) { st.live = false; clearInterval(iv); w.stop(); draw(); } }, 250);
+})();
+</script>

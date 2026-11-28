@@ -5,5 +5,5 @@ node_modules/
 !.env.example
 test/*.png
 test/shots/
+test/day-out/
 .DS_Store
-test/secrecy-out/
