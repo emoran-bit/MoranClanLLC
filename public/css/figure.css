@@ -1,0 +1,142 @@
+/* House of Traitors: contestant figures and the character studio.
+   Figures are sized by height: set --fig-h (or height) on the .fig wrapper; the width follows the view's own box.
+   Every view of a look shares one geometry, so the boxes line up: standing figures stand on the bottom edge,
+   seated figures end exactly at the table line, seated-back figures fade out at the chair. */
+.fig{display:inline-block;position:relative;flex:none;line-height:0;vertical-align:bottom;-webkit-user-select:none;user-select:none}
+.fig>svg,.fig>img{display:block;height:100%;width:auto;max-width:none}
+.fig-bust{height:var(--fig-h,96px)}
+.fig-standing{height:var(--fig-h,300px)}
+.fig-seated{height:var(--fig-h,150px)}
+.fig-seatedBack{height:var(--fig-h,190px)}
+.fig-token{height:var(--fig-h,64px)}
+.fig>img{object-fit:contain;object-position:50% 100%}
+.fig-bust>img{aspect-ratio:140/150}
+.fig-standing>img{aspect-ratio:152/500}
+.fig-seated>img{aspect-ratio:160/193.4}
+.fig-seatedBack>img{aspect-ratio:160/252}
+.fig-token>img{aspect-ratio:172/506}
+.fig-standing>svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.fig-seatedBack>svg,.fig-seatedBack>img{-webkit-mask-image:linear-gradient(#000 78%,transparent 99%);mask-image:linear-gradient(#000 78%,transparent 99%)}
+/* a token must hold its outline on any map: a parchment rim, then a dark one */
+.fig-token>svg,.fig-token>img{filter:drop-shadow(0 0 .7px rgba(232,223,204,.95)) drop-shadow(0 0 .7px rgba(232,223,204,.8)) drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+
+/* The three animations this system has. Nothing else moves. */
+@keyframes fg-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.1px)}}
+@keyframes fg-sway{0%,100%{transform:rotate(-.28deg)}50%{transform:rotate(.28deg)}}
+@keyframes fg-blink{0%,95.5%,100%{opacity:0}96.5%,98.6%{opacity:1}}
+@keyframes fg-nod{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(.9px) rotate(.7deg)}65%{transform:translateY(-.3px) rotate(-.5deg)}}
+.fig .fg-up{animation:fg-breathe 5.2s ease-in-out infinite;animation-delay:var(--fg-d,0s)}
+.fig-standing>svg{transform-origin:50% 100%;animation:fg-sway 9s ease-in-out infinite;animation-delay:var(--fg-d,0s)}
+.fig .fg-lid{animation:fg-blink 6.4s linear infinite;animation-delay:var(--fg-d,0s)}
+.fig .fg-head{transform-box:fill-box;transform-origin:50% 90%}
+.fig.speaking{z-index:2}
+.fig.speaking>svg,.fig.speaking>img{filter:drop-shadow(0 0 10px rgba(216,196,145,.55)) brightness(1.08);transform:translateY(-2%) scale(1.03);transform-origin:50% 100%;transition:transform .35s ease-out,filter .35s ease-out}
+.fig.speaking .fg-head{animation:fg-nod 1.5s ease-in-out infinite}
+.fig-token .fg-up,.fig-token .fg-lid,.fig.still .fg-up,.fig.still .fg-lid,.fig.still>svg{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .fig .fg-up,.fig .fg-lid,.fig .fg-head,.fig>svg{animation:none!important}
+  .fig.speaking>svg,.fig.speaking>img{transition:none;transform:none}
+}
+
+/* A dark hall for figures to stand in: wall, wainscot line and a floor that catches the light. */
+.fig-hall{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:0;padding:14px 10px 0;background:linear-gradient(rgba(12,14,13,.0),rgba(12,14,13,.0) 78%,rgba(180,155,101,.16) 78%,rgba(180,155,101,.16) calc(78% + 1px),#1d1613 calc(78% + 1px),#0f0b09 100%),radial-gradient(120% 90% at 50% 20%,#2c3a33,#141a17 62%,#0c0e0d);border:1px solid rgba(180,155,101,.35);border-radius:2px;overflow:hidden}
+.fig-hall::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.18;mix-blend-mode:overlay;pointer-events:none}
+.fig-hall>.fig{margin-bottom:10px}
+
+/* ---------- the character studio (phone) ---------- */
+.studio{position:relative;display:flex;flex-direction:column;min-height:100%;max-width:520px;margin:0 auto;padding:0 12px;color:var(--bone)}
+.st-top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;min-height:56px}
+.st-top .eyebrow{text-align:center}
+.st-back{width:48px;height:48px;border-radius:50%;border:1px solid rgba(180,155,101,.55);background:rgba(12,14,13,.6);color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.st-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.st-back:active{background:rgba(180,155,101,.2)}
+.st-body{padding-top:4px}
+.st-body h1{outline:none}
+.st-foot{position:sticky;bottom:0;z-index:5;display:grid;gap:8px;margin:0 -12px;padding:22px 12px max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(12,14,13,0),var(--night) 24px)}
+.st-foot .btn{min-height:56px;white-space:normal;line-height:1.25;font-size:13px}
+.st-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-err{min-height:0;margin:0;color:var(--blood);font:500 14px/1.3 var(--caps);text-align:center}
+.st-err:empty{display:none}
+.panel .st-err{color:#7c2433}
+.st-note{font-size:13px;padding:0 6px}
+.studio .panel .rules li{font-size:15px}
+
+/* the three ways in */
+.st-routes{display:grid;gap:10px}
+.st-route{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:14px;min-height:118px;padding:0 14px 0 0;text-align:left;color:var(--bone);background:linear-gradient(rgba(255,255,255,.07),rgba(0,0,0,.34)),url(../art/tex-leather-green.jpg) center/cover,#22362e;border:1px solid rgba(124,106,66,.9);border-radius:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.st-route:active{filter:brightness(.92)}
+.st-route:focus-visible,.st-opt:focus-visible,.st-card:focus-visible,.st-tabs button:focus-visible,.st-back:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.st-route b{display:block;font:600 24px/1.1 var(--display)}
+.st-route small{display:block;margin-top:6px;font:400 13px/1.3 var(--caps);letter-spacing:.02em;color:var(--ash)}
+.st-route-pic{align-self:stretch;display:flex;justify-content:center;align-items:flex-end;height:118px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#2c3a33,#111614 75%);border-right:1px solid rgba(124,106,66,.6)}
+.st-route-pic .fig-standing{--fig-h:236px;margin:0 -14px -128px}
+.st-route-pic .fig-bust{--fig-h:112px}
+.st-cam{align-items:center}
+.st-cam svg{width:48px;height:48px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round}
+.st-route.off{filter:saturate(.5)}
+.st-route.off b{color:var(--ash)}
+.st-route.off small{color:var(--gold-hi);text-transform:uppercase;letter-spacing:.18em;font-size:11px}
+
+/* the gallery: full figures, never circles */
+.st-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st-card,.st-opt{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;padding:8px 2px 7px;min-height:48px;color:var(--bone);background:radial-gradient(120% 90% at 50% 15%,#2c3a33,#141a17 70%);border:1px solid rgba(124,106,66,.75);border-radius:6px;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:border-color .2s,box-shadow .2s}
+.st-card .fig-standing{--fig-h:206px}
+.st-card small,.st-opt small{display:block;font:500 9px/1.25 var(--caps);letter-spacing:.1em;text-transform:uppercase;color:var(--ash);text-align:center;padding:0 2px;min-height:2.5em}
+.st-card:active,.st-opt:active{filter:brightness(.9)}
+.st-card.on,.st-opt.on{border-color:var(--gold-hi);box-shadow:inset 0 0 0 1px var(--gold-hi),0 0 14px rgba(216,196,145,.25)}
+.st-opt.on small{color:var(--gold-hi)}
+
+/* the stage where the character stands while it is made */
+.st-stage{height:232px;gap:6px;padding-top:8px}
+.st-stage .fig-standing{--fig-h:212px}
+.st-stage .st-close{align-self:center;margin-right:6px}
+.st-stage .fig-bust{--fig-h:168px;margin-bottom:0}
+.st-stage.st-big{height:400px}
+.st-stage.st-big .fig-standing{--fig-h:372px}
+.st-stage.st-big .st-close{position:absolute;right:8px;top:10px;margin:0;border:1px solid rgba(180,155,101,.4);background:rgba(12,14,13,.5)}
+.st-stage.st-big .fig-bust{--fig-h:132px}
+.st-stage.st-final{height:372px;gap:18px}
+.st-stage.st-final .fig-standing{--fig-h:346px}
+.st-preview{border:1px solid rgba(180,155,101,.5)}
+.st-sticky{position:sticky;top:0;z-index:4;margin:0 -12px;padding:0 12px 8px;background:linear-gradient(var(--night) calc(100% - 10px),rgba(12,14,13,0))}
+.st-tabs{display:flex;gap:4px;margin-top:8px}
+.st-tabs button{flex:1;min-height:48px;padding:0 2px;background:none;border:0;border-bottom:2px solid rgba(124,106,66,.5);color:var(--ash);font:500 11px/1 var(--caps);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.st-tabs button.on{color:var(--gold-hi);border-bottom-color:var(--gold-hi)}
+#stOpts{display:grid;gap:10px}
+.st-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st-opts-bust .fig-bust{--fig-h:104px}
+.st-opts-stand .fig-standing,.st-opts-mission .fig-standing{--fig-h:196px}
+.st-opts-text .st-opt{min-height:52px;align-content:center;font:500 13px/1.2 var(--caps);letter-spacing:.04em;padding:6px;background:linear-gradient(rgba(255,255,255,.06),rgba(0,0,0,.36)),url(../art/tex-leather-green.jpg) center/cover,#22362e}
+.st-opts-swatch{grid-template-columns:repeat(6,minmax(0,1fr))}
+.st-opts-swatch .st-opt{min-height:52px;padding:0;align-content:center;background:none;border-color:transparent;box-shadow:none}
+.st-opts-swatch i{display:block;width:40px;height:40px;border-radius:50%;border:2px solid rgba(232,223,204,.75);box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 -6px 10px rgba(0,0,0,.25)}
+.st-opts-swatch .st-opt.on i{box-shadow:0 0 0 3px var(--night),0 0 0 5px var(--gold-hi)}
+.st-opt .fig *,.st-card .fig *,.st-opt .fig>svg,.st-card .fig>svg,.st-route .fig *,.st-route .fig>svg{animation:none}
+
+/* final review */
+.st-caps{display:grid;grid-template-columns:1fr 1fr;margin:-4px 0 0;font:500 10px/1 var(--caps);letter-spacing:.24em;text-transform:uppercase;color:var(--ash);text-align:center}
+.st-table{position:relative;display:grid;justify-items:center;padding-top:12px;background:radial-gradient(90% 100% at 50% 30%,#3b2a1c,#15100c 75%);border:1px solid rgba(180,155,101,.35);overflow:hidden}
+.st-table .fig-seated{--fig-h:190px}
+.st-table i{display:block;width:100%;height:34px;margin-top:-1px;background:linear-gradient(rgba(255,235,190,.16),rgba(0,0,0,.35)),url(../art/tex-walnut.jpg) center/cover,#4a2c19;border-top:1px solid rgba(216,196,145,.5);box-shadow:0 -6px 12px rgba(0,0,0,.45)}
+.st-expr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st-expr figure{margin:0;display:grid;justify-items:center;gap:0;padding-top:8px;background:radial-gradient(120% 90% at 50% 15%,#2c3a33,#141a17 70%);border:1px solid rgba(124,106,66,.6);border-radius:4px;overflow:hidden}
+.st-expr .fig-bust{--fig-h:116px}
+.st-expr figcaption{width:100%;padding:6px 0;font:500 9.5px/1 var(--caps);letter-spacing:.2em;text-transform:uppercase;color:var(--ash);text-align:center;background:rgba(12,14,13,.7)}
+
+/* the photograph route */
+.st-tick{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:6px;min-height:64px;padding:8px 12px 8px 4px;border:1px solid rgba(180,155,101,.5);border-radius:7px;background:rgba(12,14,13,.5);font:500 15px/1.3 var(--caps);cursor:pointer}
+.st-tick input{width:26px;height:26px;margin:0;justify-self:center;accent-color:#b49b65}
+.st-pick{display:grid;gap:10px}
+.st-pick .btn{min-height:60px;overflow:hidden}
+.st-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.st-wait{display:grid;justify-items:center;gap:14px;padding:60px 6px 0;text-align:center}
+.st-spin{width:58px;height:58px;border-radius:50%;border:2px solid rgba(180,155,101,.25);border-top-color:var(--gold-hi);animation:st-spin 1.2s linear infinite}
+@keyframes st-spin{to{transform:rotate(360deg)}}
+.st-likeness{display:grid;place-items:center;height:400px;padding:10px;background:radial-gradient(120% 90% at 50% 20%,#2c3a33,#141a17 70%);border:1px solid rgba(180,155,101,.4)}
+.st-likeness{overflow:hidden}
+.st-likeness img{display:block;width:100%;height:378px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(0,0,0,.6))}
+.st-note-fld{display:grid;gap:6px;font:500 10px var(--caps);letter-spacing:.3em;text-transform:uppercase;color:#6d5522;text-align:center}
+.st-note-fld textarea{font:500 19px/1.3 var(--text);letter-spacing:0;text-transform:none;color:var(--ink);background:rgba(255,255,255,.25);border:1px solid rgba(90,70,35,.5);border-radius:2px;padding:10px;resize:none;width:100%}
+.row.st-plain{grid-template-columns:minmax(0,1fr)}
+.row.st-plain::before{display:none}
+@media (prefers-reduced-motion:reduce){.st-spin{animation-duration:6s}.studio .sheet.in{animation:none}}

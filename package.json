@@ -1,13 +1,15 @@
 {
   "name": "house-of-traitors",
   "private": true,
-  "description": "An original social-deduction game for a shared screen and phones.",
+  "description": "An original social-deduction game for a shared screen and phones. The season runs on the server.",
+  "engines": { "node": "22.x" },
   "scripts": {
-    "serve": "python3 -m http.server 8123 --bind 127.0.0.1 --directory public",
+    "dev": "node server/dev.js 8140",
     "test:rules": "node test/sim.js 300",
-    "test:leaks": "node test/sim.js 40 --mutate=murder && node test/sim.js 40 --mutate=council && node test/sim.js 40 --mutate=letter",
-    "test:party": "node test/party.test.js 4 40 10",
-    "test:secrecy": "node test/secrecy.test.js",
-    "look": "node test/look.js 5"
+    "test:conductor": "node test/conductor.test.js 24",
+    "test:mission": "node test/lantern.test.js",
+    "test:figure": "node test/figure.test.js",
+    "test:server": "node test/server.test.js 6 40",
+    "test:day": "node test/day.test.js 5 40"
   }
 }

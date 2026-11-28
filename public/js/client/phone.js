@@ -4,60 +4,55 @@
    only when every phone buzzes. The eye at the top hides the screen at once; it also falls by itself when the page loses focus. */
 (function () {
   'use strict';
-  const C = window.CASTLE, U = C.util, P = C.portraits, N = C.net, AU = C.audio, K = C.crest, esc = U.esc;
+  const C = window.CASTLE, U = C.util, AU = C.audio, K = C.crest, F = C.figure, LK = C.link, esc = U.esc;
   const $ = s => document.querySelector(s), app = $('#app');
-  const net = N.settings();
-  let room = net.room, link = null, pub = null, me = null, pending = null, keep = null, keepN = 0, lastKey = '', running = null, picked = null, extra = {}, lastMe = 0, lastPrompt = '';
-  let pid = '', name = '', faces = [Math.floor(Math.random() * 1e9)], faceAt = 0, tint = '', joined = false, status = 'connecting';
-  let lastView = '', place = 'chamber', thread = null, draft = '', tapMode = false, revealed = false, marks = { a: [], b: [] }, stageEnds = 0, outbox = [], seen = {};
-  try { const s = JSON.parse(localStorage.getItem('castle-me') || '{}'); pid = s.pid || ''; name = s.name || ''; if (s.faceSeed) faces = [s.faceSeed]; tint = s.tint || ''; tapMode = !!s.tapMode; if (s.room && s.room === room) joined = true; } catch (e) {}
-  /* ?pid=x&name=y gives a tab its own identity without touching storage. It exists for automated tests. */
-  const q = new URLSearchParams(location.search), testId = q.get('pid');
-  if (testId) { pid = testId; name = q.get('name') || ''; joined = false; faces = [1 + [...testId].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7)]; tint = ''; try { const t = JSON.parse(sessionStorage.getItem('castle-test') || '{}'); if (t.pid === pid && t.room === room) { joined = true; name = t.name; } } catch (e) {} }
-  if (!pid) pid = Math.random().toString(36).slice(2, 10);
-  const keepMe = () => { if (testId) { try { sessionStorage.setItem('castle-test', JSON.stringify(joined ? { pid, name, room } : {})); } catch (e) {} return; } try { localStorage.setItem('castle-me', JSON.stringify({ pid, name, faceSeed: faces[faceAt], tint, tapMode, room: joined ? room : '' })); } catch (e) {} };
-  const face = () => Object.assign(P.random(C.rng(faces[faceAt])), tint ? { tint } : {});
-  const cast = id => (pub && pub.cast || []).find(c => c.id === id) || { id, short: id === 'host' ? 'The Castellan' : '?', name: '?', portrait: {} };
-  const isPerson = id => !!(pub && pub.players || []).some(p => p.seat === id);
-  const send = m => link && link.send(Object.assign({ room, pid }, m));
+  const room = ((location.hash.match(/r=([A-Za-z]{4})/) || [])[1] || (new URLSearchParams(location.search).get('r') || '')).toUpperCase();
+  let W = null, V = null, pub = null, me = null, pending = null, keep = null, keepN = 0, lastKey = '', running = null, picked = null, extra = {}, lastPrompt = '';
+  let pid = '', name = '', joined = false, status = 'connecting', problem = '', myChar = null, studio = null, shared = null;
+  let lastView = '', place = 'chamber', thread = null, draft = '', tapMode = false, revealed = false, marks = { a: [], b: [] }, outbox = [], seen = {};
+  try { const s = JSON.parse(localStorage.getItem('house-me') || '{}'); name = s.name || ''; tapMode = !!s.tapMode; myChar = s.character || null; } catch (e) {}
+  const who = new URLSearchParams(location.search).get('who');
+  const keepMe = () => { if (who) return; try { localStorage.setItem('house-me', JSON.stringify({ name, tapMode, character: myChar })); } catch (e) {} };
+  const chars = {};
+  const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const cast = id => (pub && pub.cast || []).find(c => c.id === id) || { id, short: id === 'host' ? 'The house' : '?', name: '?' };
+  /* One character per contestant, the same person on this phone as on the big screen. */
+  const character = c => (c.character && c.character.look) ? c.character : (chars[c.id] || (chars[c.id] = { id: 'ai_' + c.id, v: 1, route: 'preset', look: F.random(C.rng(hash(String(c.id)))), art: null }));
+  const isPerson = id => !cast(id).ai;
   const started = () => !!(pub && pub.started && me);
   const seated = () => started() && !!me.seat && !me.watching;
+  const now = () => (W ? W.now() : 0);
+  const paused = () => !!(V && pub && pub.started && V.clock && !V.clock.running);
 
-  function connect() {
-    if (link) link.close();
-    link = null; net.room = room;
-    N.ensure(net).then(() => { link = N.open(net, pid, onMessage, (st, api) => { if (api) link = api; status = st; if (st === 'online' && joined) send({ t: 'join', name, portrait: face() }); render(true); }); });
-  }
-  function onMessage(m) {
-    if (!m || m.room !== room) return;
-    if (m.t === 'pub') { pub = m; if (joined && !m.players.some(p => p.pid === pid) && !m.started) send({ t: 'join', name, portrait: face() }); render(); }
-    if (m.t === 'me' && m.to === pid) {
-      me = m; lastMe = Date.now();
-      if (pending && (m.got === pending.key || !m.prompt || m.prompt.key !== pending.key)) pending = null;
-      if (keep && (!m.prompt || m.prompt.key !== keep.key || (m.ack && m.ack.key === keep.key && m.ack.n >= keep.n))) keep = null;
-      const th = m.threads || {};
-      outbox = outbox.filter(o => Date.now() - o.at < 15000 && !(th[o.to] || []).some(x => x.f === m.seat && x.n > o.after));
-      render();
+  function onView(v) {
+    V = v; status = 'online';
+    if (!v || v.error === 'gone') { problem = 'This table is no longer open. Scan the invitation on the big screen again.'; joined = false; pub = null; me = null; return render(true); }
+    joined = !!v.member && v.kind === 'player'; pid = v.pid || '';
+    pub = v.pub || null; me = v.me && pub && pub.started ? v.me : null;
+    if (v.member && v.character) { myChar = v.character; name = v.name || name; }
+    if (!v.member && v.status !== 'lobby') problem = 'This season has already begun. Ask the host to start a new table to join.';
+    if (me) {
+      if (pending && (me.got === pending.key || !me.prompt || me.prompt.key !== pending.key)) pending = null;
+      if (keep && (!me.prompt || me.prompt.key !== keep.key || (me.ack && me.ack.key === keep.key && me.ack.n >= keep.n))) keep = null;
+      const th = me.threads || {};
+      outbox = outbox.filter(o => Date.now() - o.at < 15000 && !(th[o.to] || []).some(x => x.f === me.seat && x.n > o.after));
     }
+    render();
   }
-  function answer(key, value) { pending = { key, value }; send({ t: 'input', key, value }); render(true); }
-  /* An answer that may be changed until its stage ends. It is repeated until the screen acknowledges it; nothing shows that it was sent. */
-  function answerKeep(key, value) { keep = { key, value, n: ++keepN }; send({ t: 'input', key, value, n: keep.n }); }
-  function post(to, text, intent) {
+  function connect() { if (W || !room) return; W = LK.watch(room, onView, st => { if (st === 'connecting' && status !== 'online') status = 'connecting'; }); }
+  const call = async body => { try { const r = await LK.api(Object.assign({ code: room }, body)); if (r && r.me && pub && pub.started) { me = r.me; if (V) V.me = r.me; } return r; } catch (e) { return { ok: false, error: e.message }; } };
+  async function answer(key, value) { pending = { key, value }; render(true); const r = await call({ op: 'input', key, value }); if (!r.ok && r.error !== 'paused') { pending = null; } if (W) W.pull(); render(true); }
+  /* An answer that may be changed until its stage ends. Nothing shows that it was sent. */
+  async function answerKeep(key, value) { const k = keep = { key, value, n: ++keepN }; const r = await call({ op: 'input', key, value, n: k.n }); if (!r.ok) setTimeout(() => { if (keep === k) call({ op: 'input', key, value, n: k.n }); }, 1500); }
+  async function post(to, text, intent) {
     const id = Math.random().toString(36).slice(2, 10), th = (me && me.threads && me.threads[to]) || [];
     const shown = text || (intent ? phrase(intent) : '');
     if (!shown) return;
-    const m = { t: 'post', id, to, text: text || (intent && (to === 'room' || isPerson(to)) ? shown : ''), intent: to === 'room' ? null : intent || null };
-    outbox.push({ id, to, text: shown, at: Date.now(), after: th.length ? th[th.length - 1].n : -1, m });
-    send(m);
+    const m = { op: 'post', id, to, text: text || (intent && (to === 'room' || isPerson(to)) ? shown : ''), intent: to === 'room' ? null : intent || null };
+    outbox.push({ id, to, text: shown, at: Date.now(), after: th.length ? th[th.length - 1].n : -1 });
+    const r = await call(m); if (!r.ok) outbox = outbox.filter(o => o.id !== id);
+    render(true);
   }
-  setInterval(() => {
-    if (!joined || !link) return;
-    if (pending) send({ t: 'input', key: pending.key, value: pending.value });
-    else if (keep) send({ t: 'input', key: keep.key, value: keep.value, n: keep.n });
-    else if (Date.now() - lastMe > 13000) send({ t: 'hello' });
-    outbox.forEach(o => { if (Date.now() - o.at > 2500 && !o.again) { o.again = true; send(o.m); } });
-  }, 1800);
 
   /* ---------- pieces ---------- */
   const ICON = {
@@ -68,7 +63,8 @@
     left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'
   };
-  const cameo = (spec, cls) => `<span class="pcam ${cls || ''}">${P.svg(spec || {})}</span>`;
+  const cameo = (c, cls) => `<span class="pcam ${cls || ''}">${F.html(character(c), 'bust')}</span>`;
+  const standing = ch => `<div class="pstand">${F.html(ch, 'standing')}</div>`;
   const others = () => (pub && pub.alive || []).filter(id => !me || id !== me.seat);
   const INTENTS = [['ask_suspect', 'Who do you suspect?'], ['ask_about', 'What of …?', 1], ['accuse', 'I suspect …', 1], ['vouch', 'I trust …', 1], ['ally', 'Stand with me?'], ['ask_vote', 'Your vote?'], ['pact', 'Vote with me on …', 1]];
   function phrase(i) {
@@ -77,7 +73,7 @@
   }
   const tiles = (ids, opts) => {
     opts = opts || {};
-    return `<div class="choices ${ids.length <= 4 ? 'few' : ''} ${opts.sel ? 'has' : ''}">${ids.map(id => { const c = cast(id), mk = opts.marks ? (opts.marks.a.includes(id) ? '●' : opts.marks.b.includes(id) ? '◆' : '') : ''; return `<button class="choice ${opts.sel === id || mk ? 'on' : ''}" ${opts.marks ? 'data-mark="' + esc(id) + '"' : 'data-pick="' + esc(id) + '"'}>${cameo(c.portrait)}<span><b>${esc(c.short)}</b><small>${esc(c.playedBy ? 'played by ' + c.playedBy : c.job || '')}</small></span>${opts.marks ? `<i class="mark">${mk}</i>` : ''}</button>`; }).join('')}</div>`;
+    return `<div class="choices ${ids.length <= 4 ? 'few' : ''} ${opts.sel ? 'has' : ''}">${ids.map(id => { const c = cast(id), mk = opts.marks ? (opts.marks.a.includes(id) ? '●' : opts.marks.b.includes(id) ? '◆' : '') : ''; return `<button class="choice ${opts.sel === id || mk ? 'on' : ''}" ${opts.marks ? 'data-mark="' + esc(id) + '"' : 'data-pick="' + esc(id) + '"'}>${cameo(c)}<span><b>${esc(c.short)}</b><small>${esc(c.ai ? 'Computer-played' : '')}</small></span>${opts.marks ? `<i class="mark">${mk}</i>` : ''}</button>`; }).join('')}</div>`;
   };
   const pips = (n, of) => `<ol class="pips" aria-label="Stage ${n} of ${of}">${U.range(of).map(i => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"></li>`).join('')}</ol>`;
   const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -90,6 +86,7 @@
   function shell(body, foot, opts) {
     opts = opts || {};
     const phase = started() ? (pub.phase || '') : room ? 'Table ' + room : '';
+    if (opts.bare) return body;
     return `<header class="ptop"><span class="ptop-net ${status === 'online' ? 'online' : ''}" aria-label="${status === 'online' ? 'Connected' : 'Connecting'}"></span>${K.svg()}<button class="icon-btn" id="curtainOn" aria-label="Hide my screen">${ICON.eye}</button></header>
       <main class="pframe"><p class="phase">${esc(phase)}</p>${opts.top || ''}<section class="sheet ${opts.cls || ''}">${body}</section></main>
       <footer class="pfoot"><div class="act">${foot || ''}</div>${seated() ? dock() : ''}</footer>`;
@@ -107,26 +104,28 @@
 
   const screens = {
     join() {
-      if (!room || !(net.secret || net.local || (net.url && net.key))) return shell(`<div class="join-hero">${K.lockup()}</div><p class="lead">Point your camera at the invitation on the big screen to take your seat.</p><p class="dim">This page opens from the code on that invitation.</p>`, '', { cls: 'mid' });
-      return shell(`<div class="join-hero">${K.lockup()}<p class="lead">You are invited to take a seat.</p></div>
-        <div class="panel"><label class="fld">Your name<input id="jName" value="${esc(name)}" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="First name"></label>
-          <div class="facepick"><button class="arrow" id="jPrev" aria-label="Previous portrait">${ICON.left}</button>${cameo(face(), 'big')}<button class="arrow" id="jFace" aria-label="Next portrait">${ICON.right}</button></div>
-          <div class="swatches" role="group" aria-label="Portrait colour">${Object.keys(P.TINTS).map(k => `<button class="swatch ${face().tint === k ? 'on' : ''}" data-tint="${k}" style="background:${P.TINTS[k][0]}" aria-label="${k}"></button>`).join('')}</div>
-          <p class="err" id="jErr">${status === 'error' ? 'Cannot reach the game yet. Check your connection.' : ''}</p></div>`,
-        '<button class="btn primary" id="jGo">Take your seat</button>');
+      if (!room) return shell(`<div class="join-hero">${K.lockup()}</div><p class="lead">Point your camera at the invitation on the big screen to take your seat.</p><p class="dim">This page opens from the code on that invitation.</p>`, '', { cls: 'mid' });
+      if (problem) return shell(`<div class="join-hero">${K.lockup()}</div><p class="lead">${esc(problem)}</p>`, '<button class="btn" id="retry">Try again</button>', { cls: 'mid' });
+      if (status !== 'online') return shell(`<div class="join-hero">${K.lockup()}</div><p class="lead">Finding table ${esc(room)}…</p>`, '', { cls: 'mid' });
+      return '<div id="studioRoot" class="studio-root"></div>';
     },
     wait() {
-      const names = (pub && pub.players || []).filter(p => p.pid !== pid).map(p => p.name);
-      return shell(`<h1>Your seat is kept</h1><div class="me">${cameo(face(), 'big')}<p class="me-name">${esc(name)}</p><p class="me-job">${status === 'online' ? 'Table ' + esc(room) : 'Connecting'}</p></div>
+      const names = (pub && pub.players || []).filter(p => p.pid !== pid).map(p => p.name), cn = (pub && pub.counts) || {};
+      return shell(`<p class="seated-ok"><i></i>Seated: the house has your place</p><h1>${esc(name)}</h1>${myChar ? standing(myChar) : ''}<p class="me-job">Table ${esc(room)} · ${cn.humans || 1} ${cn.humans === 1 ? 'person' : 'people'} seated${cn.ai ? ' · ' + cn.ai + ' computer-played' : ''}</p>
         ${names.length ? `<div class="arrived">${names.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
-        <div class="panel"><p class="eyebrow">Before the season begins</p><ul class="rules"><li>Keep this screen to yourself, all evening.</li><li>Turn off keyboard clicks and message previews.</li><li>Everybody writes letters, all night. Writing gives nothing away.</li><li>The eye at the top hides your screen at once.</li></ul></div>`,
-        '<button class="btn quiet" id="jLeave">Change my name</button>');
+        <div class="panel"><p class="eyebrow">Check the big screen</p><p>Your name and your character should now be standing in the line there. If they are not, you are not seated yet.</p><ul class="rules"><li>Keep this screen to yourself, all evening.</li><li>Turn off message previews.</li><li>The eye at the top hides your screen at once.</li></ul></div>`,
+        '<button class="btn quiet" id="jLeave">Change my character or name</button>');
     },
+    paused() {
+      const ready = V.pause && V.pause.ready && V.pause.ready[pid];
+      return shell(`<div class="stamp">${K.wax()}</div><h1>Paused</h1><p class="lead">The game is paused for everyone. Nothing moves until the big screen resumes: no clocks, no ballots, no letters.</p>`, seated() && me.alive ? `<button class="btn ${ready ? '' : 'primary'}" id="ready" ${ready ? 'disabled' : ''}>${ready ? 'You are marked ready' : 'I am back and ready'}</button>` : '', { cls: 'mid' });
+    },
+    shared() { return '<div id="sharedRoot" class="shared-root"></div>'; },
     sent() { return shell(`<div class="stamp">${K.wax()}</div><h1>Sealed</h1><p class="lead">Eyes on the big screen.</p>`, '', { cls: 'mid' }); },
     idle() {
       if (me.watching || !me.seat) return shell('<h1>The gallery</h1><p class="lead">You are watching the rest of this season. Keep what you know to yourself.</p>', '', { cls: 'mid' });
       const c = cast(me.seat);
-      return shell(`<div class="me">${cameo(c.portrait, 'big')}<p class="me-name">${esc(c.short)}</p><p class="me-job">${esc(c.playedBy ? 'played by ' + c.playedBy : 'Prize fund ' + U.money(pub.fund || 0))}</p></div>
+      return shell(`<div class="me">${cameo(c, 'big')}<p class="me-name">${esc(c.short)}</p><p class="me-job">${esc('Prize fund ' + U.money(pub.fund || 0))}</p></div>
         ${me.alive ? '' : '<p class="lead">You have left the game. Stay, watch, and keep your secrets.</p>'}
         ${sealedCard(roleLetter())}${holdBar('Hold to read your sealed letter')}${comfort()}`, '');
     },
@@ -146,7 +145,7 @@
 
     /* The Midnight ritual: four stages, the same four screens for every player. */
     night(p) {
-      const top = pips(p.stage, p.stages) + `<p class="stageline">${['I', 'II', 'III', 'IV'][p.stage - 1]} of IV · ${esc(p.title)} <b id="left">${mmss((stageEnds - Date.now()) / 1000)}</b></p>`;
+      const top = pips(p.stage, p.stages) + `<p class="stageline">${['I', 'II', 'III', 'IV'][p.stage - 1]} of IV · ${esc(p.title)} <b id="left">${mmss(p.until - now())}</b></p>`;
       const legend = `<p class="legend"><span><i>●</i>${esc(p.labels ? p.labels[0] : '')}</span><span><i>◆</i>${esc(p.labels ? p.labels[1] : '')}</span></p>`;
       const names = () => `<div class="panel"><p class="eyebrow">Tap a name to mark it. Tap again to change the mark</p>${legend}${tiles(p.candidates, { marks })}</div>`;
       if (p.stage === 1) return shell(`<h1>Names</h1><p class="lead">Who is on your mind tonight? Mark up to three of each.</p>${names()}`, '', { top });
@@ -174,7 +173,7 @@
     return `<div class="thread" id="thread">${th.map(x => `<p class="msg ${x.f === me.seat ? 'mine' : 'them'}"><small>${esc(x.f === me.seat ? 'You' : cast(x.f).short)}</small>${esc(x.t)}</p>`).join('')}${waitg.map(o => `<p class="msg mine wait"><small>You</small>${esc(o.text)}</p>`).join('')}</div>`;
   }
   function composer(id) {
-    const chips = `<div class="chips">${INTENTS.map(i => `<button class="chip ${extra.chip === i[0] ? 'on' : ''}" data-chip="${i[0]}" data-needs="${i[2] ? 1 : 0}">${esc(i[1])}</button>`).join('')}</div>`;
+    const chips = id === 'room' || isPerson(id) ? '' : `<div class="chips">${INTENTS.map(i => `<button class="chip ${extra.chip === i[0] ? 'on' : ''}" data-chip="${i[0]}" data-needs="${i[2] ? 1 : 0}">${esc(i[1])}</button>`).join('')}</div>`;
     const pickName = extra.chip && extra.needName ? `<div class="panel"><p class="eyebrow">About whom?</p>${tiles(others().filter(x => x !== id), {})}</div>` : '';
     return `${pickName}${chips}<div class="composer" data-to="${esc(id)}"><textarea id="draft" rows="1" maxlength="240" placeholder="${id === 'room' ? 'Write a line' : 'Write in your own words'}">${esc(draft)}</textarea><button class="send" id="send" aria-label="Send">${ICON.send}</button></div>`;
   }
@@ -186,7 +185,7 @@
     const th = (me && me.threads) || {}, last = id => { const t = th[id]; return t && t.length ? t[t.length - 1] : null; };
     const ids = others().sort((x, y) => ((last(y) || { n: -1 }).n) - ((last(x) || { n: -1 }).n));
     const row = (id, title, icon) => { const l = last(id); return `<button class="thr" data-thread="${esc(id)}">${icon}<span><b>${esc(title)}</b><small>${esc(l ? (l.f === me.seat ? 'You: ' : '') + l.t : id === 'room' ? 'A private room. Write here at any hour.' : 'Write to ' + title)}</small></span>${unread(id) ? '<i></i>' : '<span></span>'}</button>`; };
-    return shell(`<h1>Letters</h1><div class="threads">${row('room', 'The Sealed Room', K.wax())}${ids.map(id => row(id, cast(id).short, cameo(cast(id).portrait))).join('')}</div>`, '');
+    return shell(`<h1>Letters</h1><div class="threads">${row('room', 'The Sealed Room', K.wax())}${ids.map(id => row(id, cast(id).short, cameo(cast(id)))).join('')}</div>`, '');
   }
   function journal() {
     const notes = (me.notes || []).slice().reverse();
@@ -195,17 +194,20 @@
 
   function render(force) {
     if (running) return;
+    if (shared && me && me.prompt && me.prompt.kind === 'shared' && me.prompt.key === shared.key && !paused() && place === 'chamber' && !force) { mountShared(me.prompt); return; }
     let view, key;
     const p = me && me.prompt;
     if (p && p.key !== lastPrompt) {
       /* A new task. Every phone that receives one receives it at the same moment, and buzzes only if every phone does. */
       lastPrompt = p.key; picked = null; extra = {}; place = 'chamber'; thread = null;
-      if (p.kind === 'night') { stageEnds = Date.now() + (p.left || p.seconds || 0) * 1000; if (p.now && typeof p.now === 'object') marks = { a: (p.now.a || []).slice(), b: (p.now.b || []).slice() }; else if (p.stage === 1) marks = { a: [], b: [] }; }
+      if (p.kind === 'night') { if (p.now && typeof p.now === 'object') marks = { a: (p.now.a || []).slice(), b: (p.now.b || []).slice() }; else if (p.stage === 1) marks = { a: [], b: [] }; }
       if (p.buzz && navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
       force = true;
     }
-    if (!joined) { view = 'join'; key = 'join' + status + faces[faceAt] + tint; }
-    else if (!started()) { view = 'wait'; key = 'wait' + status + JSON.stringify(pub && pub.players); }
+    if (!joined) { view = 'join'; key = 'join' + status + problem + room; }
+    else if (!started()) { view = 'wait'; key = 'wait' + status + JSON.stringify(pub && pub.players) + JSON.stringify(myChar); }
+    else if (paused()) { view = 'paused'; key = 'paused' + JSON.stringify(V.pause); }
+    else if (p && p.kind === 'shared' && place === 'chamber') { view = 'shared'; key = 'shared' + p.key; }
     else if (seated() && place === 'letters') { view = 'letters'; key = 'letters|' + thread + '|' + JSON.stringify(me.threads) + outbox.length + JSON.stringify(extra) + pub.alive.length; }
     else if (seated() && place === 'journal') { view = 'journal'; key = 'journal|' + JSON.stringify(me.notes) + pub.fund; }
     else if (pending) { view = 'sent'; key = 'sent' + pending.key; }
@@ -214,6 +216,8 @@
     if (seated() && (view === 'journal' || view === 'letters')) key += '|' + (p ? p.key : '') + anyUnread();
     if (!force && key === lastKey) return;
     lastKey = key;
+    if (view !== 'join' && studio) { try { studio.destroy(); } catch (e) {} studio = null; }
+    if (view !== 'shared' && shared) { try { shared.h.destroy(); } catch (e) {} shared = null; }
     const hadFocus = document.activeElement && document.activeElement.id === 'draft';
     app.innerHTML = view === 'letters' ? letters() : view === 'journal' ? journal() : (screens[view] || screens.idle)(p);
     /* a screen fades in once, when it first appears; redrawing the same screen never flickers */
@@ -222,8 +226,36 @@
     const th = $('#thread'); if (th) th.scrollTop = th.scrollHeight;
     if (hadFocus) { const d = $('#draft'); if (d) { d.focus(); try { d.setSelectionRange(d.value.length, d.value.length); } catch (e) {} } }
     document.body.classList.toggle('ingame', started());
+    if (view === 'join' && $('#studioRoot') && !studio) openStudio();
+    if (view === 'shared' && $('#sharedRoot')) mountShared(p);
   }
-  setInterval(() => { const el = $('#left'); if (el) el.textContent = mmss((stageEnds - Date.now()) / 1000); }, 500);
+  /* The character studio: choose a contestant, create one, or use a photograph. Joining happens only when the server says so. */
+  function openStudio() {
+    const cfg = LK.config ? null : null; void cfg;
+    LK.config().then(c => {
+      if (!$('#studioRoot') || studio) return;
+      studio = C.studio.open($('#studioRoot'), { name, character: myChar, photo: { available: false, reason: c.portrait ? 'Photo portraits are being prepared for this house.' : 'This house has no portrait service switched on yet, so a photo cannot be turned into a character tonight. Choose or create a contestant instead.' },
+        onPhoto: async () => ({ ok: false, why: 'The portrait service is not switched on.' }), onCancel() {},
+        async onApprove(res) {
+          name = String(res.name || name).slice(0, 16);
+          const r = await call({ op: 'join', name, character: { route: res.route, look: res.look } });
+          if (r.ok && r.seated) { myChar = r.character; joined = true; pid = r.pid; keepMe(); if (W) W.pull(); render(true); return; }
+          problem = { name_taken: 'Someone at this table already has that name. Choose another.', started: 'This season has already begun.', full: 'This table is full.', name: 'Write your name first.', sign_in: 'This phone could not sign in to the house.', not_configured: 'The house is not connected to its server yet.' }[r.error] || 'The house did not answer (' + (r.error || 'offline') + '). You are not seated yet.';
+          render(true);
+        } });
+    });
+  }
+  /* A shared mission: this phone is a controller; the game itself is on the big screen and its rules run on the server. */
+  function mountShared(p) {
+    const def = C.shared.get(p.id), st = pub.m && pub.m.id === p.id ? pub.m.s : null, mine = me.m ? me.m.s : null;
+    if (!def || !st || !mine) return;
+    if (shared && shared.key !== p.key) { try { shared.h.destroy(); } catch (e) {} shared = null; }
+    const env = { me: me.seat, cast: id => { const x = cast(id); return { id, short: x.short, name: x.name }; }, token: (id, cls) => `<span class="mtoken ${cls || ''}">${F.html(character(cast(id)), 'token', { outfit: 'mission' })}</span>`, now, paused, reducedMotion: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+      async send(action) { const r = await LK.api({ op: 'm', code: room, id: Math.random().toString(36).slice(2, 9), action }); if (r && r.m && me) { me.m = r.m; if (shared) try { shared.h.update(pub.m.s, me.m.s, env); } catch (e) {} } return r && r.ok ? (r.last || { ok: true }) : { ok: false, why: (r && r.error) || 'offline' }; } };
+    if (!shared) { $('#sharedRoot').innerHTML = `<header class="ptop"><span class="ptop-net online"></span>${K.svg()}<button class="icon-btn" id="curtainOn" aria-label="Hide my screen">${ICON.eye}</button></header><p class="phase">${esc(pub.phase || '')}${p.practice ? ' · practice' : ''}</p><div id="sharedPad" class="shared-pad"></div>`; try { shared = { key: p.key, h: def.phone.mount($('#sharedPad'), env), env }; } catch (e) { console.error(e); return; } }
+    try { shared.h.update(st, mine, shared.env); } catch (e) { console.error(e); }
+  }
+  setInterval(() => { const el = $('#left'), p = me && me.prompt; if (el && p && p.until) el.textContent = mmss(p.until - now()); }, 500);
 
   function play(p) {
     const def = C.missions.get(p.id); if (!def) return;
@@ -258,7 +290,7 @@
     const h = $('#hold'); if (h && tapMode) h.textContent = on ? 'Tap to hide' : 'Tap to read';
   }
   /* Anything confidential is covered the moment the page is no longer in front of its owner. */
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (seated()) curtain(true); } else if (joined) send({ t: 'hello' }); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (seated()) curtain(true); } else if (W) W.pull(); });
   window.addEventListener('blur', () => { if (seated() && !running) curtain(true); });
 
   function cycle(id) {
@@ -280,16 +312,9 @@
     const p = me && me.prompt;
     if (t.id === 'curtainOn') return curtain(true);
     if (t.id === 'curtainOff') return curtain(false);
-    if (t.id === 'jFace' || t.id === 'jPrev') { const el = $('#jName'); if (el) name = el.value.trim().slice(0, 16); if (t.id === 'jFace') { if (faceAt === faces.length - 1) faces.push(Math.floor(Math.random() * 1e9)); faceAt++; } else if (faceAt > 0) faceAt--; tint = ''; render(true); }
-    else if (t.dataset.tint) { const el = $('#jName'); if (el) name = el.value.trim().slice(0, 16); tint = t.dataset.tint; render(true); }
-    else if (t.id === 'jGo') {
-      const n = $('#jName').value.trim();
-      if (!n) { $('#jErr').textContent = 'Write your name on the card.'; return; }
-      name = n.slice(0, 16); joined = true; keepMe(); N.remember(net);
-      if (!link) connect(); else send({ t: 'join', name, portrait: face() });
-      render(true);
-    }
-    else if (t.id === 'jLeave') { send({ t: 'leave' }); joined = false; keepMe(); render(true); }
+    if (t.id === 'retry') { problem = ''; if (W) W.pull(); return render(true); }
+    else if (t.id === 'ready') { call({ op: 'ready' }).then(() => W && W.pull()); }
+    else if (t.id === 'jLeave') { call({ op: 'leave' }).then(() => { joined = false; if (W) W.pull(); render(true); }); }
     else if (t.dataset.go) { place = t.dataset.go; thread = null; extra.chip = null; extra.needName = false; render(true); }
     else if (t.dataset.thread) { thread = t.dataset.thread; render(true); }
     else if (t.id === 'back') { thread = null; render(true); }
@@ -326,7 +351,8 @@
   document.addEventListener('keydown', e => { if (e.target.id === 'draft' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const c = e.target.closest('.composer'); if (c) sendDraft(c.dataset.to); } });
 
   if (C.backdrop && C.backdrop.mount) try { C.backdrop.mount($('#pbg'), { plate: 'phone', align: 'xMin', gl: false }); } catch (e) {}
-  if (room) connect();
+  LK.session().then(() => connect(), e => { status = 'error'; problem = { not_configured: 'This house is not connected to its server yet.', signin_off: 'Sign-in is switched off on the house server.' }[e.message] || 'This phone cannot reach the house.'; render(true); });
   render(true);
-  window.__phone = { state: () => ({ pub, me, pending, keep, joined, status, place, marks, tapMode }), answer, answerKeep, post, running: () => running, go: (where, th) => { place = where; thread = th || null; render(true); }, curtain };
+  /* For the automated tests. */
+  window.__phone = { state: () => ({ joined, pid, name, seat: me && me.seat, role: me && me.role, prompt: me && me.prompt, character: myChar, view: lastView, status, paused: paused() }), view: () => V, answer, answerKeep, post, curtain, now };
 })();

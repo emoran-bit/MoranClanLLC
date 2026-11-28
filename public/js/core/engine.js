@@ -19,14 +19,25 @@
   E.DAILY_POOL = ['maze', 'vault', 'gallery', 'cipher', 'clockwork', 'chests'];
 
   /* ---------- season set-up ---------- */
-  E.daysFor = size => U.clamp(Math.floor((size - 4) / 2), 2, 6);
+  /* One day is one banishment and one night. The number of days is set by the table: 5 to 7 contestants play one day, then two more
+     contestants add a day, to six days at sixteen. The finale begins with three to five still in the game. */
+  E.MIN_TABLE = 5;
+  E.MAX_TABLE = 16;
+  E.daysFor = size => U.clamp(Math.floor((size - 4) / 2), 1, 6);
+  E.traitorsFor = size => Math.max(1, Math.round(size * 3 / 16));
+  /* What a table of this size will play, for the host to see before starting. */
+  E.ruleset = function (size) {
+    const days = E.daysFor(size), traitors = E.traitorsFor(size);
+    return { size, ok: size >= E.MIN_TABLE && size <= E.MAX_TABLE, min: E.MIN_TABLE, max: E.MAX_TABLE, days, traitors, finalists: size - 2 * days, minutes: 20 + days * 30 + 25 };
+  };
   E.newSeason = function (opts) {
     opts = opts || {};
     const seed = (opts.seed >>> 0) || (Math.floor(Math.random() * 4294967295) + 1);
     const rng = C.rng(seed);
     /* players: [{ pid, name, portrait }] are the humans. A bare `humans` count makes test players. */
     let players = opts.players || U.range(opts.humans == null ? 1 : opts.humans).map(i => ({ pid: 'p' + (i + 1), name: opts.playerName && i === 0 ? opts.playerName : 'Player ' + (i + 1) }));
-    const size = Math.max(opts.size || 16, players.length, 5), days = opts.days || E.daysFor(size);
+    /* The table is the people who joined plus exactly the number of computer-played contestants the host asked for. `size` is the old way of asking and fills the table up. */
+    const size = opts.ai != null ? players.length + Math.max(0, opts.ai | 0) : Math.max(opts.size || 16, players.length, 5), days = opts.days || E.daysFor(size);
     const cast = U.shuffle(C.cast, rng).slice(0, Math.max(0, size - players.length)).map(c => Object.assign(JSON.parse(JSON.stringify(c)), { isHuman: false }));
     const control = {}, humans = [];
     players.forEach(p => {
@@ -40,7 +51,9 @@
     const pool = U.shuffle(E.DAILY_POOL, rng), plan = U.range(days).map(i => pool[i % pool.length]);
     const S = {
       v: 2, seed, rng,
-      settings: { minutes: opts.minutes || 240, difficulty: opts.difficulty == null ? 1 : opts.difficulty, untimed: !!opts.untimed, rolePref: opts.rolePref || 'fate', days, traitors: opts.traitors || Math.max(1, Math.round(order.length * 3 / 16)), revealOnBanish: true, revealInFinale: false,
+      settings: { minutes: opts.minutes || 240, difficulty: opts.difficulty == null ? 1 : opts.difficulty, untimed: !!opts.untimed, rolePref: opts.rolePref || 'fate', days, traitors: opts.traitors || E.traitorsFor(order.length), revealOnBanish: true, revealInFinale: false,
+        /* recruit: may the Traitors, or the house when none is left, offer a Faithful a place. Off: when the last Traitor is banished the Faithful have won. */
+        recruit: opts.recruit == null ? true : !!opts.recruit, takeover: opts.takeover == null ? true : !!opts.takeover,
         /* How the Traitors' council decides. rule: 'majority' (most votes among those who voted) or 'unanimous' (all who voted must agree, else the tie rule).
            tie: 'senior' (the longest-serving living Traitor's choice among the tied) or 'lot'. empty: what happens if nobody votes, 'lot' or 'none'. */
         council: Object.assign({ rule: 'majority', tie: 'senior', empty: 'lot' }, opts.council || {}) },
@@ -162,7 +175,12 @@
   E.extend = function (S) { if (!E.canExtend(S)) return false; S.clock.extensions[S.day] = (S.clock.extensions[S.day] || 0) + 1; return true; };
 
   /* ---------- missions ---------- */
-  E.missionFor = function (S, day) { return day > S.settings.days ? 'finale' : S.missionPlan[(day - 1) % S.missionPlan.length]; };
+  E.missionFor = function (S, day) {
+    /* Shared-screen missions, when any are installed, are what a season plays. */
+    const shared = C.shared ? C.shared.list().filter(d => !d.finaleOnly).map(d => d.id) : [];
+    if (shared.length) return shared[(day - 1 + (S.seed % shared.length)) % shared.length];
+    return day > S.settings.days ? 'finale' : S.missionPlan[(day - 1) % S.missionPlan.length];
+  };
   E.team = function (S, missionId) {
     return S.alive.map(id => { const c = E.who(S, id), a = C.missionAbility(c.traits, missionId); return { id, name: c.short, initials: c.short.slice(0, 2), skill: a.skill, nerve: a.nerve, isHuman: S.humans.includes(id) }; });
   };
@@ -222,7 +240,7 @@
     const lost = S.out.some(o => o.how === 'banished' && o.day === S.day && S.roles[o.id] === 'T');
     return lost && E.recruitSafe(S);
   };
-  E.recruitSafe = function (S) { return S.alive.length >= 7 && (E.traitorsAlive(S).length + 1) * 2 < S.alive.length && S.day <= S.settings.days - 1; };
+  E.recruitSafe = function (S) { return S.settings.recruit !== false && S.alive.length >= 7 && (E.traitorsAlive(S).length + 1) * 2 < S.alive.length && S.day <= S.settings.days - 1; };
   E.murderTargets = S => E.faithfulAlive(S);
   /* decision: { kind: 'murder' | 'recruit' | 'none', target, votes, accepted } */
   E.resolveNight = function (S, decision) {
@@ -271,6 +289,8 @@
   E.checkCollapse = function (S) {
     /* The season ends at once only if no Faithful remain. Otherwise it runs to the fire. */
     if (!E.faithfulAlive(S).length && S.alive.length) return E.finish(S, 'no_faithful');
+    /* With recruiting switched off, a table with no Traitor left has nothing more to find: the Faithful have won, and the season says so at once. */
+    if (S.settings.recruit === false && !E.traitorsAlive(S).length && S.alive.length) return E.finish(S, 'no_traitors');
     return null;
   };
   E.finish = function (S, reason) {

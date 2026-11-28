@@ -42,9 +42,10 @@
   D.strategy = async function (S, io) { await io.freeRoam(S, { phase: 'strategy', seconds: E.budget(S, 'strategy'), tick: () => A.socialTick(S, 'strategy') }); };
 
   async function mission(S, io, id, max, stepKey) {
-    const def = C.missions.get(id), shield = !!(def && def.shield) && stepKey === 'mission';
+    const def = (C.shared && C.shared.get(id)) || C.missions.get(id), shield = !!(def && def.shield) && stepKey === 'mission';
     let res = await io.playMission(S, { id, def, max, seconds: E.missionSeconds(S, stepKey), team: E.team(S, id), shield, difficulty: S.settings.difficulty });
     if (res && res.perHuman) res = A.combineMission(S, id, max, res.perHuman, shield);
+    if (!res) res = { fund: 0, success: false, score: 0, contributions: [], summary: 'No mission was played.' };
     const rec = E.applyMission(S, id, res, max);
     A.onMission(S, rec);
     await io.missionResult(S, rec);
@@ -255,7 +256,7 @@
       round++;
       if (S.alive.length <= 2 || round > 10) { E.finish(S, 'two_remain'); break; }
       const people = E.livingHumans(S), got = people.length ? ((await io.fireChoices(S, { humans: people, round })) || {}) : {};
-      const choices = S.alive.map(id => ({ id, choice: E.isHuman(S, id) ? (got[id] === 'end' ? 'end' : 'banish') : A.fireChoice(S, id) }));
+      const choices = S.alive.map(id => ({ id, choice: E.isHuman(S, id) ? (got[id] === 'end' ? 'end' : got[id] === 'banish' ? 'banish' : 'none') : A.fireChoice(S, id) }));
       E.log(S, 'fire_choice', 'public', { round, choices });
       await io.fireReveal(S, { round, choices });
       if (choices.every(c => c.choice === 'end')) { E.finish(S, 'unanimous_end'); break; }
@@ -272,7 +273,7 @@
   D.afterElimination = async function (S, io) {
     while (S.pendingOut.length) {
       const former = S.pendingOut.shift(), formerRole = E.knowledge(S, former).role, rec = S.out.find(o => o.id === former);
-      const cands = S.over ? [] : A.takeoverCandidates(S, formerRole), offer = cands.length > 0 && S.alive.length > 3;
+      const cands = S.over ? [] : A.takeoverCandidates(S, formerRole), offer = S.settings.takeover !== false && cands.length > 0 && S.alive.length > 3;
       const choice = await io.eliminated(S, { how: rec ? rec.how : 'banished', id: former, canTakeover: offer });
       if (choice === 'takeover' && offer) {
         const id = U.pick(cands, S.rng), entries = A.takeover(S, former, id);

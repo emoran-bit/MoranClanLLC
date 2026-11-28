@@ -4,7 +4,10 @@
   'use strict';
   const C = root.CASTLE, U = C.util, E = C.engine;
   const L = C.lines = {};
-  const rnd = () => Math.random();
+  /* L.seed(fn) gives the wording a seeded generator, so a season replayed on the server reads the same every time. */
+  let source = null;
+  L.seed = fn => { source = fn || null; };
+  const rnd = () => (source || Math.random)();
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const nm = (S, id) => id ? E.name(S, id) : 'someone';
