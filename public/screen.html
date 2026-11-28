@@ -1,20 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="screen">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/castle.css">
-<title>House of Traitors: shared screen</title>
+<link rel="stylesheet" href="css/scene.css">
+<title>House of Traitors</title>
 <body class="screen">
 <div class="tv">
-  <header class="tv-top"><div class="tv-brand">The Castle</div><div class="tv-meta" id="tvMeta">Lobby</div><div class="tv-fund" id="tvFund"></div></header>
-  <div id="tvClock" hidden><i></i></div>
+  <header class="tv-top">
+    <div class="tv-brand"></div>
+    <div class="tv-phase"><div class="tv-meta" id="tvMeta">Lobby</div><div id="tvClock" hidden><span class="fuse"><i></i></span><b></b></div></div>
+    <div class="tv-purse" hidden><span class="tv-purse-label">Prize fund</span><span class="tv-fund" id="tvFund"></span><span class="tv-stakes" id="tvStakes"></span></div>
+  </header>
   <main class="tv-main" id="tvMain"></main>
   <footer class="tv-bottom">
     <div class="caption" id="tvCaption" aria-live="polite"></div>
-    <div class="tv-bar"><div id="tvWait"></div><div class="tv-controls"><span id="tvNet"></span><button class="btn small quiet" id="tvVoice">Voice on</button><button class="btn small quiet" id="tvSound">Sound on</button><button class="btn small quiet" id="tvPause">Pause</button><button class="btn small quiet" id="tvSkip">Skip</button></div></div>
+    <div class="tv-bar"><div id="tvWait"></div>
+      <div class="tv-dock"><span id="tvNet"></span>
+        <button class="dock-btn" id="tvVoice" title="The host speaks aloud" aria-label="Host voice"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"/><path class="cut" d="M4 4l16 16"/></svg></button>
+        <button class="dock-btn" id="tvSound" title="Sound is on" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cut" d="M4 4l16 16"/></svg></button>
+        <button class="dock-btn" id="tvPause" title="Pause (space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+        <button class="dock-btn" id="tvSkip" title="Skip this scene (N)" aria-label="Skip this scene"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
   </footer>
 </div>
 <script src="js/vendor/qrcode.js"></script>

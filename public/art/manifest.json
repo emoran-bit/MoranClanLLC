@@ -1,0 +1,414 @@
+{
+  "note": "Interim art. Every file here is replaced when the image pipeline is approved. Made by tools/art.py.",
+  "assets": [
+    {
+      "id": "plate-exterior",
+      "file": "plate-exterior.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        2,
+        2,
+        1027,
+        471
+      ],
+      "size": [
+        2048,
+        937
+      ],
+      "bytes": 380859,
+      "enlarged": 2.0,
+      "treatment": [
+        "mirror"
+      ],
+      "use": "Hero plate: title screen, lobby and the Midnight Hour. Mirrored so the castle sits on the left and the loch and sky are free on the right.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "plate-hall",
+      "file": "plate-hall.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1034,
+        2,
+        1670,
+        238
+      ],
+      "size": [
+        1600,
+        594
+      ],
+      "bytes": 201984,
+      "enlarged": 2.52,
+      "treatment": [],
+      "use": "Great hall: breakfast and arrivals. Small source, keep it behind a veil or soft focus.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "plate-library",
+      "file": "plate-library.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1034,
+        245,
+        1670,
+        471
+      ],
+      "size": [
+        1600,
+        569
+      ],
+      "bytes": 186412,
+      "enlarged": 2.52,
+      "treatment": [],
+      "use": "Library: free time in the castle and private conversations. Small source, keep it behind a veil or soft focus.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "plate-tableroom",
+      "file": "plate-tableroom.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        2,
+        478,
+        541,
+        702
+      ],
+      "size": [
+        1600,
+        665
+      ],
+      "bytes": 199132,
+      "enlarged": 2.97,
+      "treatment": [],
+      "use": "The empty Round Table room: the Round Table, the votes and the fire. Small source, keep it behind a veil or soft focus.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "plate-cloister",
+      "file": "plate-cloister.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        2,
+        710,
+        363,
+        939
+      ],
+      "size": [
+        1440,
+        913
+      ],
+      "bytes": 223088,
+      "enlarged": 3.99,
+      "treatment": [],
+      "use": "Cloister at dawn: missions and morning scenes. Very small source, soft focus only.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "rt-wall",
+      "file": "rt-wall.jpg",
+      "source": "03_Round_Table_TV.png",
+      "crop": [
+        0,
+        0,
+        1672,
+        278
+      ],
+      "size": [
+        1672,
+        278
+      ],
+      "bytes": 107365,
+      "enlarged": 1.0,
+      "treatment": [],
+      "use": "The wall behind the Round Table, above head height: windows on the loch, banners, candelabra, the fireplace. No people.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "rt-inlay",
+      "file": "rt-inlay.jpg",
+      "source": "03_Round_Table_TV.png",
+      "crop": [
+        598,
+        460,
+        1064,
+        566
+      ],
+      "size": [
+        932,
+        212
+      ],
+      "bytes": 48285,
+      "enlarged": 2.0,
+      "treatment": [],
+      "use": "The brass inlay at the centre of the Round Table, for the middle of the table on the shared screen.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "desk-envelope",
+      "file": "desk-envelope.jpg",
+      "source": "04_Private_Mobile_Correspondence.png",
+      "crop": [
+        74,
+        322,
+        864,
+        838
+      ],
+      "size": [
+        1185,
+        774
+      ],
+      "bytes": 191253,
+      "enlarged": 1.5,
+      "treatment": [
+        "inpaint"
+      ],
+      "use": "The sealed envelope on the walnut desk with the candle: the phone view of a sealed letter. The ornamental rule that crossed the desk has been painted out.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "phone-header",
+      "file": "phone-header.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        420,
+        2,
+        1027,
+        469
+      ],
+      "size": [
+        1214,
+        934
+      ],
+      "bytes": 209606,
+      "enlarged": 2.0,
+      "treatment": [
+        "grade"
+      ],
+      "use": "Night castle for the top of the phone. Cut from the exterior and graded down to night, because the strip on the phone sheet is only 330 pixels wide.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-parchment",
+      "file": "tex-parchment.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1249,
+        712,
+        1466,
+        937
+      ],
+      "size": [
+        868,
+        900
+      ],
+      "bytes": 90723,
+      "enlarged": 4.0,
+      "treatment": [],
+      "use": "Parchment: letters, ballots, cards.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-leather-green",
+      "file": "tex-leather-green.jpg",
+      "source": "04_Private_Mobile_Correspondence.png",
+      "crop": [
+        262,
+        978,
+        770,
+        1058
+      ],
+      "size": [
+        1016,
+        160
+      ],
+      "bytes": 28829,
+      "enlarged": 2.0,
+      "treatment": [],
+      "use": "Green leather: the inside of an option bar.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-brass",
+      "file": "tex-brass.jpg",
+      "source": "04_Private_Mobile_Correspondence.png",
+      "crop": [
+        240,
+        1446,
+        625,
+        1520
+      ],
+      "size": [
+        770,
+        148
+      ],
+      "bytes": 21974,
+      "enlarged": 2.0,
+      "treatment": [],
+      "use": "Brushed brass: the inside of the primary button.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-tartan",
+      "file": "tex-tartan.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        598,
+        710,
+        804,
+        939
+      ],
+      "size": [
+        824,
+        916
+      ],
+      "bytes": 116784,
+      "enlarged": 4.0,
+      "treatment": [],
+      "use": "Tartan cloth.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-velvet-green",
+      "file": "tex-velvet-green.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        813,
+        710,
+        1021,
+        939
+      ],
+      "size": [
+        832,
+        916
+      ],
+      "bytes": 96779,
+      "enlarged": 4.0,
+      "treatment": [],
+      "use": "Hunter green velvet.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-velvet-oxblood",
+      "file": "tex-velvet-oxblood.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1029,
+        710,
+        1240,
+        939
+      ],
+      "size": [
+        844,
+        916
+      ],
+      "bytes": 99620,
+      "enlarged": 4.0,
+      "treatment": [],
+      "use": "Oxblood velvet.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "obj-envelope",
+      "file": "obj-envelope.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1247,
+        478,
+        1670,
+        702
+      ],
+      "size": [
+        1269,
+        672
+      ],
+      "bytes": 143484,
+      "enlarged": 3.0,
+      "treatment": [],
+      "use": "Still life: sealed envelope, quill and inkwell on tartan.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "obj-compass",
+      "file": "obj-compass.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        549,
+        478,
+        917,
+        702
+      ],
+      "size": [
+        1104,
+        672
+      ],
+      "bytes": 132404,
+      "enlarged": 3.0,
+      "treatment": [],
+      "use": "Still life: brass compass, map and wax seal. For navigation missions.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "obj-chess",
+      "file": "obj-chess.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        925,
+        478,
+        1238,
+        702
+      ],
+      "size": [
+        939,
+        672
+      ],
+      "bytes": 101500,
+      "enlarged": 3.0,
+      "treatment": [],
+      "use": "Still life: brass chess pieces. For strategy missions.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "obj-knocker",
+      "file": "obj-knocker.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1475,
+        710,
+        1670,
+        939
+      ],
+      "size": [
+        780,
+        916
+      ],
+      "bytes": 114110,
+      "enlarged": 4.0,
+      "treatment": [],
+      "use": "Still life: lion door knocker on oak. For arrivals.",
+      "status": "interim: cut from the user's concept sheet"
+    },
+    {
+      "id": "tex-walnut",
+      "file": "tex-walnut.jpg",
+      "source": "01_Visual_Direction_Moodboard.png",
+      "crop": [
+        1476,
+        712,
+        1520,
+        937
+      ],
+      "size": [
+        768,
+        768
+      ],
+      "bytes": 62933,
+      "enlarged": 1.0,
+      "treatment": [
+        "synthesised",
+        "seamless tile"
+      ],
+      "use": "Dark walnut: panels, bars and the table edge. Tiles without a seam.",
+      "status": "interim: synthesised, colours taken from the oak door on the concept sheet (the sheets have no clean flat walnut to cut)"
+    }
+  ]
+}

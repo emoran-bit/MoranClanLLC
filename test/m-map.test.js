@@ -12,7 +12,7 @@ const STEPS = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
 /* ---- the two distance rules, checked in plain Node against cases worked by hand ---- */
 (function unit() {
-  ['../js/core/ns.js', '../js/missions/kit.js', '../js/missions/map.js'].forEach(f => require(path.join(__dirname, f)));
+  ['../public/js/core/ns.js', '../public/js/missions/kit.js', '../public/js/missions/map.js'].forEach(f => require(path.join(__dirname, f)));
   const def = globalThis.CASTLE.missions.get('map'), M = def.metrics;
   assert.strictEqual(def.id, 'map'); assert.strictEqual(def.title, 'The Map'); assert.strictEqual(def.shield, false); assert.strictEqual(def.location, 'grounds');
   /* [dig, cache, king's moves, steps along rows and columns] */

@@ -6,3 +6,4 @@ node_modules/
 test/*.png
 test/shots/
 .DS_Store
+test/secrecy-out/

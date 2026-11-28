@@ -1,10 +1,13 @@
 {
-  "name": "the-castle",
+  "name": "house-of-traitors",
   "private": true,
   "description": "An original social-deduction game for a shared screen and phones.",
   "scripts": {
     "serve": "python3 -m http.server 8123 --bind 127.0.0.1 --directory public",
     "test:rules": "node test/sim.js 300",
-    "test:party": "node test/party.test.js 4 40 10"
+    "test:leaks": "node test/sim.js 40 --mutate=murder && node test/sim.js 40 --mutate=council && node test/sim.js 40 --mutate=letter",
+    "test:party": "node test/party.test.js 4 40 10",
+    "test:secrecy": "node test/secrecy.test.js",
+    "look": "node test/look.js 5"
   }
 }

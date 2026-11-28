@@ -325,8 +325,8 @@
   };
 
   /* ---------- the turret ---------- */
-  A.murderPick = function (S, a) {
-    const r = S.rng, ta = tr(S, a), pool = E.murderTargets(S), maxHeat = Math.max(1, ...pool.map(b => S.ai.heatHist[b] || 0));
+  A.murderPick = function (S, a, spare) {
+    const r = S.rng, ta = tr(S, a), all = E.murderTargets(S), kept = all.filter(b => !(spare || []).includes(b)), pool = kept.length ? kept : all, maxHeat = Math.max(1, ...pool.map(b => S.ai.heatHist[b] || 0));
     if (!pool.length) return null;
     return U.argmax(pool, b => {
       const rl = R(S, a, b), accusedUs = S.ai.said[b] && Object.keys(S.ai.said[b]).some(y => S.ai.said[b][y].day === S.day && S.ai.said[b][y].stance === 'accuse' && (y === a || fellow(S, a, y)));
@@ -353,19 +353,65 @@
   A.turretResolve = function (S, proposals, humanVotes) {
     const votes = proposals.map(p => ({ voter: p.id, kind: p.kind, target: p.target }));
     (humanVotes || []).forEach(v => { if (v && v.target) votes.push({ voter: v.voter, kind: v.kind === 'recruit' ? 'recruit' : 'murder', target: v.target }); });
-    if (!votes.length) return { kind: 'none', target: null, votes: [] };
-    const count = {}; votes.forEach(v => { const key = v.kind + ':' + v.target; count[key] = (count[key] || 0) + 1; });
-    const max = Math.max(...Object.keys(count).map(k => count[k])), top = Object.keys(count).filter(k => count[k] === max);
-    let key = top[0];
-    if (top.length > 1) { const senior = S.traitorHistory.map(h => h.id).filter(id => E.isAlive(S, id)); for (const id of senior) { const v = votes.find(q => q.voter === id); if (v && top.includes(v.kind + ':' + v.target)) { key = v.kind + ':' + v.target; break; } } }
-    const parts = key.split(':');
-    return { kind: parts[0], target: parts[1], votes };
+    return E.councilDecision(S, votes);
+  };
+  /* The council talks it through. Given every nomination on the table, each AI Traitor holds or moves.
+     props is changed in place. spare lists Faithful a human Traitor asked the council to leave alone.
+     Returns [{ id, kind, target, moved, against }] in speaking order; against names an option the speaker argued down. */
+  A.councilReact = function (S, props, humanVotes, spare) {
+    const key = v => v.kind + ':' + v.target, r = S.rng, out = [];
+    props.forEach(p => {
+      const ta = tr(S, p.id), count = {};
+      props.forEach(q => { count[key(q)] = (count[key(q)] || 0) + 1; });
+      (humanVotes || []).forEach(v => { if (v && v.target) count[key(v)] = (count[key(v)] || 0) + 1.2; });
+      const mine = key(p), best = Object.keys(count).filter(k => k !== mine).sort((x, y) => count[y] - count[x] || (x < y ? -1 : 1))[0];
+      let moved = false, against = null;
+      if (p.kind === 'murder' && (spare || []).includes(p.target) && r() < 0.45 + 0.35 * ta.con) { const alt = A.murderPick(S, p.id, spare); if (alt && alt !== p.target) { p.target = alt; p.why = 'quiet'; moved = true; } }
+      if (!moved && best) {
+        const i = best.indexOf(':'), kind = best.slice(0, i), target = best.slice(i + 1);
+        const legal = kind === 'recruit' ? E.canRecruit(S) && E.faithfulAlive(S).includes(target) : E.murderTargets(S).includes(target);
+        const shielded = kind === 'murder' && S.ai.publicShield === target;
+        const yields = count[best] >= count[mine] && r() < U.clamp(0.3 + 0.4 * ta.con + 0.15 * ta.loy - 0.2 * ta.conf, 0.1, 0.9);
+        if (legal && !shielded && yields) { p.kind = kind; p.target = target; p.why = 'agreed'; moved = true; } else against = { kind, target };
+      }
+      out.push({ id: p.id, kind: p.kind, target: p.target, moved, against });
+    });
+    return out;
   };
   A.respondRecruit = function (S, id) { const t = tr(S, id); return S.rng() < U.clamp(0.25 + 0.5 * t.sp - 0.45 * t.loy + 0.2 * t.risk, 0.1, 0.9); };
   A.onRecruited = function (S, id) {
     const k = know(S, id);
     S.order.forEach(b => { if (b !== id && k.known[b] === 'T') { const rl = R(S, id, b), rb = R(S, b, id); rl.trust = Math.max(rl.trust, 0.4); rl.ally = 0.5; rl.susp = 0; rb.trust = Math.max(rb.trust, 0.4); rb.ally = 0.5; rb.susp = 0; } });
     S.ai.threat[id] = {};
+  };
+
+  /* ---------- correspondence and the night's private work ---------- */
+  /* What the public record says about one contestant: how they voted, who voted for them and who named them at the table. Nothing here is secret. */
+  A.record = function (S, about) {
+    const votes = [], votedBy = [], namedBy = [];
+    S.votes.forEach(v => {
+      if (v.secret) return;
+      v.ballots.forEach(b => {
+        if (b.voter === about) votes.push({ day: v.day, target: b.target, banished: v.banished === b.target, role: E.revealedRole(S, b.target) || null });
+        if (b.target === about) votedBy.push({ day: v.day, by: b.voter });
+      });
+    });
+    S.log.forEach(e => { if (e.type === 'statement' && e.vis === 'public' && e.data.target === about && ['accuse', 'pile', 'counter', 'bus'].includes(e.data.act) && !namedBy.includes(e.data.speaker)) namedBy.push(e.data.speaker); });
+    return { about, votes, votedBy, namedBy };
+  };
+  /* The name most talked about in public, for someone who has marked nobody. */
+  A.talkOf = function (S, me) {
+    const pool = S.alive.filter(b => b !== me);
+    if (!pool.length) return null;
+    return U.argmax(pool, b => (S.ai.heatHist[b] || 0) + S.rng() * 0.05, S.rng);
+  };
+  /* Who writes to this player tonight, and why. Returns { npc, act, x, reason }: act is 'tip', 'confront', 'offer_ally' or 'ask'. */
+  A.nightCorrespondent = function (S, me) {
+    const a = A.approach(S, me);
+    if (a && a.act !== 'plot') return a;
+    const pool = E.livingAI(S).filter(b => !fellow(S, b, me));
+    if (!pool.length) return null;
+    return { npc: U.pick(pool, S.rng), act: 'ask', x: null, reason: null };
   };
 
   /* ---------- the fire ---------- */

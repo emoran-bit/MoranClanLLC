@@ -12,7 +12,10 @@
   E.MISSION_MAX = 35000;
   E.FINALE_MAX = 40000;
   /* Seconds per step in the default 240-minute season. They sum to 14,400. */
-  E.BASE = { arrival: 900, breakfast: 120, morning: 300, mission: 600, strategy: 300, roundtable: 300, night: 180, intermission: 600, finale_mission: 900, fire: 600, cut: 600 };
+  E.BASE = { arrival: 720, breakfast: 120, morning: 300, mission: 600, strategy: 300, roundtable: 300, night: 240, intermission: 600, finale_mission: 900, fire: 600, cut: 420 };
+  /* The Midnight ritual: four synchronised stages, the same length for every player whatever their role. */
+  E.NIGHT_STAGES = 4;
+  E.NIGHT_MIN = 96;
   E.DAILY_POOL = ['maze', 'vault', 'gallery', 'cipher', 'clockwork', 'chests'];
 
   /* ---------- season set-up ---------- */
@@ -37,7 +40,10 @@
     const pool = U.shuffle(E.DAILY_POOL, rng), plan = U.range(days).map(i => pool[i % pool.length]);
     const S = {
       v: 2, seed, rng,
-      settings: { minutes: opts.minutes || 240, difficulty: opts.difficulty == null ? 1 : opts.difficulty, untimed: !!opts.untimed, rolePref: opts.rolePref || 'fate', days, traitors: opts.traitors || Math.max(1, Math.round(order.length * 3 / 16)), revealOnBanish: true, revealInFinale: false },
+      settings: { minutes: opts.minutes || 240, difficulty: opts.difficulty == null ? 1 : opts.difficulty, untimed: !!opts.untimed, rolePref: opts.rolePref || 'fate', days, traitors: opts.traitors || Math.max(1, Math.round(order.length * 3 / 16)), revealOnBanish: true, revealInFinale: false,
+        /* How the Traitors' council decides. rule: 'majority' (most votes among those who voted) or 'unanimous' (all who voted must agree, else the tie rule).
+           tie: 'senior' (the longest-serving living Traitor's choice among the tied) or 'lot'. empty: what happens if nobody votes, 'lot' or 'none'. */
+        council: Object.assign({ rule: 'majority', tie: 'senior', empty: 'lot' }, opts.council || {}) },
       humans, control, pendingOut: [],
       cast, order, roles: {}, alive: order.slice(), out: [],
       day: 0, step: 0, steps: E.steps(days), over: false, result: null,
@@ -96,14 +102,18 @@
   E.canSee = function (S, id, e) {
     if (e.vis === 'public') return true;
     if (e.vis === 'secret') return false;
-    if (e.vis === 'traitors') { const h = S.traitorHistory.find(x => x.id === id); return S.roles[id] === 'T' && !!h && e.n >= (h.since || 0); }
+    if (e.vis === 'traitors') { const h = S.traitorHistory.find(x => x.id === id), o = S.out.find(x => x.id === id); return S.roles[id] === 'T' && !!h && e.n >= (h.since || 0) && (!o || o.n == null || e.n < o.n); }
     if (e.vis.startsWith('private:')) return e.vis.slice(8) === id;
     if (e.vis.startsWith('room:')) return e.vis.slice(5).split(',').includes(id);
     return false;
   };
 
   /* ---------- knowledge: the only way anyone, human or AI, learns a role ---------- */
-  E.revealedRole = function (S, id) { const o = S.out.find(x => x.id === id); return o && o.roleShown ? S.roles[id] : undefined; };
+  E.revealedRole = function (S, id) { const o = S.out.find(x => x.id === id); return o && o.roleShown && !o.hidden ? S.roles[id] : undefined; };
+  /* A murder is decided at night and announced at breakfast. Until then the public lists show the victim as still in the game. */
+  E.publicAlive = S => S.order.filter(id => S.alive.includes(id) || S.out.some(o => o.id === id && o.hidden));
+  E.publicOut = S => S.out.filter(o => !o.hidden);
+  E.revealNight = function (S) { let any = false; S.out.forEach(o => { if (o.hidden) { delete o.hidden; any = true; } }); return any; };
   E.knowledge = function (S, me) {
     const mine = S.roles[me], known = {};
     S.order.forEach(id => {
@@ -120,7 +130,7 @@
     const k = E.knowledge(S, me);
     return {
       me, day: S.day, step: S.step, role: k.role, fellows: k.fellows, known: k.known,
-      alive: S.alive.slice(), out: S.out.map(o => ({ id: o.id, how: o.how, day: o.day, role: o.roleShown ? S.roles[o.id] : null })),
+      alive: E.publicAlive(S), out: E.publicOut(S).map(o => ({ id: o.id, how: o.how, day: o.day, role: o.roleShown ? S.roles[o.id] : null })),
       fund: S.fund, missions: S.missions.map(m => ({ day: m.day, id: m.id, fund: m.fund, max: m.max, summary: m.summary, contributions: m.contributions })),
       shield: S.shield && S.shield.holder === me ? true : false,
       votes: S.votes.map(v => ({ day: v.day, round: v.round, ballots: v.secret ? null : v.ballots.slice(), banished: v.banished, tie: v.tie })),
@@ -128,7 +138,7 @@
     };
   };
   E.publicView = function (S) {
-    return { day: S.day, step: S.step, alive: S.alive.slice(), out: S.out.map(o => ({ id: o.id, how: o.how, day: o.day, role: o.roleShown ? S.roles[o.id] : null })), fund: S.fund, events: S.log.filter(e => e.vis === 'public') };
+    return { day: S.day, step: S.step, alive: E.publicAlive(S), out: E.publicOut(S).map(o => ({ id: o.id, how: o.how, day: o.day, role: o.roleShown ? S.roles[o.id] : null })), fund: S.fund, events: S.log.filter(e => e.vis === 'public') };
   };
 
   /* ---------- pacing ---------- */
@@ -139,6 +149,7 @@
   E.budget = function (S, k) {
     const f = E.scale(S); let b = E.BASE[k] * f;
     if (k === 'mission' || k === 'finale_mission') return Math.max(k === 'mission' ? 240 : 360, b);
+    if (k === 'night') return Math.max(E.NIGHT_MIN, b);
     if (k === 'morning' || k === 'strategy') {
       const behind = S.clock.elapsed - E.plannedThrough(S, S.step);
       if (behind > 0.05 * E.totalSeconds(S)) { let rest = 0; for (let i = S.step; i < S.steps.length; i++) if (S.steps[i].k === 'morning' || S.steps[i].k === 'strategy') rest += E.BASE[S.steps[i].k] * f; b *= U.clamp(1 - behind / Math.max(1, rest), 0.6, 1); }
@@ -190,7 +201,7 @@
     if (!E.isAlive(S, id)) throw new Error('Cannot banish someone who is not in the game');
     const show = opts.reveal == null ? S.settings.revealOnBanish : opts.reveal;
     S.alive = S.alive.filter(x => x !== id);
-    S.out.push({ id, how: 'banished', day: S.day, roleShown: !!show });
+    S.out.push({ id, how: 'banished', day: S.day, roleShown: !!show, n: S.log.length });
     if (S.shield && S.shield.holder === id) S.shield = null;
     E.log(S, 'banished', 'public', { id, role: show ? S.roles[id] : null });
     if (S.humans.includes(id)) S.pendingOut.push(id);
@@ -200,7 +211,7 @@
     if (!E.isAlive(S, id)) throw new Error('Cannot murder someone who is not in the game');
     if (S.roles[id] === 'T') throw new Error('Traitors cannot be murdered');
     S.alive = S.alive.filter(x => x !== id);
-    S.out.push({ id, how: 'murdered', day: S.day, roleShown: true });
+    S.out.push({ id, how: 'murdered', day: S.day, roleShown: true, hidden: true, n: S.log.length });
     E.log(S, 'murdered', 'secret', { id });
     if (S.humans.includes(id)) S.pendingOut.push(id);
   };
@@ -231,6 +242,30 @@
     return rec;
   };
   E.lastNight = S => S.nights.length ? S.nights[S.nights.length - 1] : null;
+  /* The Traitors' council. votes: [{ voter, kind: 'murder' | 'recruit', target }], at most one per living Traitor (a later vote replaces an earlier one).
+     Votes from anyone who is not a living Traitor, for anyone who cannot be chosen, or to recruit when recruiting is not allowed, are dropped as abstentions.
+     Returns { kind, target, votes, how } and never fails: with no valid vote the settings decide between a target drawn by lot and a quiet night. */
+  E.councilDecision = function (S, votes) {
+    const rule = S.settings.council || { rule: 'majority', tie: 'senior', empty: 'lot' }, traitors = E.traitorsAlive(S), can = E.canRecruit(S);
+    const recruitable = E.faithfulAlive(S).filter(b => !S.recruitRefusals.some(x => x.id === b)), last = {};
+    (votes || []).forEach(v => { if (!v || !traitors.includes(v.voter)) return; const kind = v.kind === 'recruit' ? 'recruit' : 'murder'; if (kind === 'recruit' ? !(can && recruitable.includes(v.target)) : !E.murderTargets(S).includes(v.target)) return; last[v.voter] = { voter: v.voter, kind, target: v.target }; });
+    const valid = traitors.filter(t => last[t]).map(t => last[t]);
+    if (!valid.length) {
+      const pool = E.murderTargets(S);
+      if (rule.empty === 'none' || !pool.length || !traitors.length) return { kind: 'none', target: null, votes: [], how: 'empty' };
+      return { kind: 'murder', target: U.pick(pool, S.rng), votes: [], how: 'lot' };
+    }
+    const count = {}; valid.forEach(v => { const k = v.kind + ':' + v.target; count[k] = (count[k] || 0) + 1; });
+    const keys = Object.keys(count), max = Math.max(...keys.map(k => count[k])), top = keys.filter(k => count[k] === max);
+    let key = top[0], how = 'majority';
+    if (top.length > 1 || (rule.rule === 'unanimous' && keys.length > 1)) {
+      const tied = rule.rule === 'unanimous' ? keys : top; how = 'tie';
+      if (rule.tie === 'lot') key = U.pick(tied.slice().sort(), S.rng);
+      else { key = tied.slice().sort()[0]; const senior = S.traitorHistory.map(h => h.id).filter(id => E.isAlive(S, id)); for (const id of senior) { const v = last[id]; if (v && tied.includes(v.kind + ':' + v.target)) { key = v.kind + ':' + v.target; break; } } }
+    }
+    const i = key.indexOf(':');
+    return { kind: key.slice(0, i), target: key.slice(i + 1), votes: valid, how };
+  };
 
   /* ---------- endings ---------- */
   E.checkCollapse = function (S) {
@@ -244,7 +279,7 @@
     const share = winners.length ? Math.floor(S.fund / winners.length) : 0;
     S.over = true;
     S.result = { reason, side, winners, share, fund: S.fund, finalists: S.alive.slice(), roles: Object.assign({}, S.roles) };
-    S.out.forEach(o => { o.roleShown = true; });
+    S.out.forEach(o => { o.roleShown = true; delete o.hidden; });
     E.log(S, 'season_end', 'public', { reason, side, winners, share, fund: S.fund });
     return S.result;
   };
@@ -297,7 +332,9 @@
     const accuracy = {};
     S.order.forEach(id => { accuracy[id] = { right: 0, total: 0 }; });
     S.votes.forEach(v => v.ballots.forEach(b => { if (S.traitorHistory.some(h => h.id === b.voter && h.day <= v.day)) return; accuracy[b.voter].total++; if (S.traitorHistory.some(h => h.id === b.target && h.day <= v.day)) accuracy[b.voter].right++; }));
-    return { roles: Object.assign({}, S.roles), traitorHistory: S.traitorHistory.slice(), timeline, nights: S.nights.slice(), votes: voteRows, accuracy, result: S.result, secret: S.log.filter(e => e.vis !== 'public') };
+    /* Sealed predictions made in the Midnight ritual, with whether each was right. */
+    const predictions = S.log.filter(e => e.type === 'prediction').map(e => ({ day: e.day, id: e.data.id, about: e.data.about, answer: e.data.answer, right: (S.traitorHistory.some(h => h.id === e.data.about && h.day <= e.day)) === (e.data.answer === 'yes') }));
+    return { roles: Object.assign({}, S.roles), traitorHistory: S.traitorHistory.slice(), timeline, nights: S.nights.slice(), votes: voteRows, accuracy, predictions, result: S.result, secret: S.log.filter(e => e.vis !== 'public') };
   };
 
   /* Every engine function runs trusted; nothing else does. */

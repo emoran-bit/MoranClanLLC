@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/castle.css">
+<title>Portrait sheet</title>
+<style>
+  body{overflow:auto;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#253B32,#141615 70%)}
+  h2{font:500 12px/1 Jost,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#B49B65;margin:22px 0 12px}
+  .strip{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .p56 svg{width:56px;display:block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.7))}
+  .p90 svg{width:90px;display:block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.7))}
+  .p180 svg{width:180px;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.7))}
+  figure{margin:0;display:grid;justify-items:center;gap:6px}
+  figcaption{font:600 15px/1 var(--display);color:var(--bone)}
+  .pair{display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid #ffffff1a}
+  .pair svg{width:104px;display:block}
+  .pair b{font:500 10px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#B9B1A1;writing-mode:vertical-rl}
+</style>
+<body>
+<h2>Fifty-six pixels (phones)</h2><div class="strip p56" id="small"></div>
+<h2>Ninety pixels (Round Table seats)</h2><div class="strip p90" id="mid"></div>
+<h2>One hundred and eighty pixels (television close-ups)</h2><div class="strip p180" id="big"></div>
+<h2>Each change the Gallery can make, before and after</h2><div class="strip" id="pairs"></div>
+<script src="../public/config.js"></script>
+<script src="../public/js/core/ns.js"></script>
+<script src="../public/js/content/cast.js"></script>
+<script src="../public/js/client/portraits.js"></script>
+<script>
+  (function () {
+    const C = window.CASTLE, P = C.portraits, r = C.rng(20261128);
+    const people = [{ short: C.host.name, portrait: C.host.portrait }].concat(C.cast.map(c => ({ short: c.short, portrait: c.portrait })));
+    while (people.length < 24) people.push({ short: 'Guest', portrait: P.random(r) });
+    const fig = p => '<figure>' + P.svg(p.portrait) + '<figcaption>' + C.util.esc(p.short) + '</figcaption></figure>';
+    document.getElementById('small').innerHTML = people.map(p => P.svg(p.portrait)).join('');
+    document.getElementById('mid').innerHTML = people.slice(0, 16).map(fig).join('');
+    document.getElementById('big').innerHTML = people.slice(0, 12).map(fig).join('');
+    const base = { face: { nose: .5, chin: .5, brow: .5, jaw: .5 }, hair: 'crop', neck: 'plain', tint: 'slate', flip: false };
+    const kinds = [['hair', { hair: 'waves' }], ['spectacles', { glasses: true }], ['collar', { neck: 'collar' }], ['pearls', { neck: 'pearls' }], ['brooch', { neck: 'brooch' }], ['high collar', { neck: 'high' }], ['background', { tint: 'burgundy' }], ['direction', { flip: true }], ['earring', { earring: true }], ['beard', { beard: 'short' }], ['full beard', { beard: 'full' }], ['moustache', { moustache: true }]];
+    document.getElementById('pairs').innerHTML = kinds.map(k => '<div class="pair"><b>' + k[0] + '</b>' + P.svg(base) + P.svg(Object.assign({}, base, k[1])) + '</div>').join('') +
+      P.HAIR.map(h => '<div class="pair"><b>' + h + '</b>' + P.HAIRTONES.slice(0, 3).map(t => P.svg(Object.assign({}, base, { hair: h, hairTone: t, tint: 'forest' }))).join('') + '</div>').join('');
+    window.__ok = true;
+  })();
+</script>
+</body>
+</html>
