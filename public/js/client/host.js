@@ -118,10 +118,10 @@
   function qr(text) { try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { return ''; } }
   function lobby() {
     if (S) return;
-    meta('Lobby'); const url = N.joinLink(room, net), list = Object.keys(players), online = link && link.kind === 'supabase';
+    meta('Lobby'); const url = N.joinLink(net), list = Object.keys(players);
     scene(`<div class="lobby">
-      <div class="lobby-join"><div class="qr">${qr(url)}</div><div><p class="eyebrow">Join on your phone</p><h1 class="code">${esc(room)}</h1><p class="small">Scan the code with your phone's camera.${(window.CASTLE_CONFIG || {}).supabaseUrl ? ` Or open <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}play</b> and type the room letters.` : ''}</p>
-        ${online ? '' : `<p class="warn">Phones cannot connect yet: this screen has no Supabase connection, so only tabs in this browser can join. <button class="btn small" id="setNet">Connect Supabase</button></p>`}</div></div>
+      <div class="lobby-join"><div class="qr">${qr(url)}</div><div><p class="eyebrow">Join on your phone</p><h1 class="code">${esc(room)}</h1><p class="small">Point your phone's camera at the code and open the link.</p>
+        <p class="small" id="lobbyNet">${esc(netText())}</p><p class="lobby-links"><button class="btn small quiet" id="copyLink">Copy the join link</button><button class="btn small quiet" id="setNet">Use my own Supabase</button></p></div></div>
       <div class="lobby-players"><p class="eyebrow">${list.length ? list.length + ' at the door' : 'Waiting for the first guest'}</p><div class="cast-grid n${Math.max(4, Math.min(16, list.length))}">${list.map(pid => `<figure class="cam">${P.svg(players[pid].portrait || P.random(C.rng(hash(pid))))}<figcaption><b>${esc(players[pid].name)}</b></figcaption></figure>`).join('')}</div></div>
       <div class="lobby-set">
         <label>Contestants<span class="seg" data-set="size">${[8, 10, 12, 16].map(n => `<button class="${settings.size === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</span></label>
@@ -132,9 +132,25 @@
         <button class="btn primary" id="begin" ${list.length ? '' : 'disabled'}>Begin the season</button>${saved ? '<button class="btn" id="resume">Resume the saved season</button>' : ''}
       </div></div>`, 'lobby-scene');
   }
+  function netText() {
+    if (!link) return 'Connecting…';
+    if (link.kind === 'relay') return link.up ? `Phones can join. Relay connected (${link.up} of ${link.total}).` : 'Connecting to the relay… phones cannot join yet.';
+    if (link.kind === 'supabase') return link.status() === 'online' ? 'Phones can join through your Supabase project.' : 'Connecting to Supabase…';
+    if (link.kind === 'local') return 'Test mode: only tabs in this browser can join.';
+    return 'No connection is available in this browser.';
+  }
+  const hostId = 'host-' + Math.random().toString(36).slice(2, 8);
   function connect() {
     if (link) link.close();
-    link = N.open(room, net, onMessage, st => { $('#tvNet').textContent = link && link.kind === 'supabase' ? (st === 'online' ? 'Phones: connected' : 'Phones: ' + st) : 'This browser only'; if (st === 'online') sync(); });
+    link = null;
+    N.ensure(net).then(() => {
+      link = N.open(net, hostId, onMessage, (st, api) => {
+        if (api) link = api;
+        $('#tvNet').textContent = st === 'online' ? 'Phones: connected' : 'Phones: connecting…';
+        const el = $('#lobbyNet'); if (el) el.textContent = netText();
+        if (st === 'online') { Object.keys(sentWhat).forEach(k => delete sentWhat[k]); sync(); }
+      });
+    });
   }
   function askNet() {
     scene(`<div class="titlecard"><h1>Connect the phones</h1><p>Paste the two values from your Supabase project (Project Settings, API). They stay in this browser and travel to phones inside the join code.</p>
@@ -144,7 +160,7 @@
   /* ---------- the season, scene by scene ---------- */
   const io = {
     async checkpoint(S2, st) {
-      try { localStorage.setItem('castle-host', JSON.stringify({ room, players, settings, seq, notes, state: E.serialize(S2) })); } catch (e) {}
+      try { localStorage.setItem('castle-host', JSON.stringify({ room, secret: net.secret, players, settings, seq, notes, state: E.serialize(S2) })); } catch (e) {}
       fund(); sync();
     },
     async arrival() {
@@ -329,7 +345,8 @@
     if (t.id === 'begin') { settings.stakes = ($('#stakes') || {}).value || ''; begin(); }
     else if (t.id === 'resume' && saved) { players = saved.players; Object.assign(settings, saved.settings); seq = saved.seq || 0; notes = saved.notes || {}; begin(saved.state); }
     else if (t.id === 'setNet') askNet();
-    else if (t.id === 'nSave') { net.url = $('#nUrl').value.trim().replace(/\/+$/, ''); net.key = $('#nKey').value.trim(); N.remember(net.url, net.key); connect(); lobby(); }
+    else if (t.id === 'copyLink') { if (navigator.clipboard) navigator.clipboard.writeText(N.joinLink(net)).then(() => { t.textContent = 'Link copied'; }, () => { t.textContent = 'Could not copy'; }); }
+    else if (t.id === 'nSave') { net.url = $('#nUrl').value.trim().replace(/\/+$/, ''); net.key = $('#nKey').value.trim(); N.remember(net); connect(); lobby(); }
     else if (t.id === 'nSkip') lobby();
     else if (t.id === 'tvSkip') { if (skipNow) skipNow(); }
     else if (t.id === 'tvPause') { paused = !paused; t.textContent = paused ? 'Resume' : 'Pause'; document.body.classList.toggle('paused', paused); if (paused) AU.suspend(); else AU.resume(); }
@@ -344,7 +361,8 @@
   try { saved = JSON.parse(localStorage.getItem('castle-host') || 'null'); } catch (e) { saved = null; }
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   room = net.room || (saved && saved.room) || U.range(4).map(() => letters[Math.floor(Math.random() * letters.length)]).join('');
+  net.room = room; net.secret = net.secret || (saved && saved.room === room && saved.secret) || N.newSecret();
   connect(); lobby();
   setInterval(() => { if (!paused) sync(); }, 2500);
-  window.__host = { io, ask, state: () => S, players: () => players, skip: () => skipNow && skipNow() };
+  window.__host = { io, ask, state: () => S, players: () => players, skip: () => skipNow && skipNow(), link: () => N.joinLink(net), net: () => link };
 })();

@@ -216,3 +216,7 @@ body.phone{overflow:auto;background:radial-gradient(120% 70% at 50% 0%,#231b27,#
 .lobby .qr{width:min(24vh,200px)}
 body.lobbying .caption{display:none}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}}
+
+.lobby-links{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.seg button{white-space:nowrap;padding:0 11px}
+.lobby-set label{grid-template-columns:6em auto}

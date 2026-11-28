@@ -19,7 +19,8 @@
 
   function connect() {
     if (link) link.close();
-    link = N.open(room, net, onMessage, st => { status = st; if (st === 'online' && joined) send({ t: 'join', name, portrait: face() }); render(true); });
+    link = null; net.room = room;
+    N.ensure(net).then(() => { link = N.open(net, pid, onMessage, (st, api) => { if (api) link = api; status = st; if (st === 'online' && joined) send({ t: 'join', name, portrait: face() }); render(true); }); });
   }
   function onMessage(m) {
     if (!m || m.room !== room) return;
@@ -38,14 +39,14 @@
 
   const screens = {
     join() {
-      return page('The Castle', `<p class="lead">Take a seat at the table.</p>
-        <label class="fld">Room<input id="jRoom" value="${esc(room)}" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Four letters"></label>
+      if (!room || !(net.secret || net.local || (net.url && net.key))) return page('The Castle', '<p class="lead">Point your camera at the code on the big screen to take your seat.</p><p class="dim">This page needs the link inside that code.</p>');
+      return page('The Castle', `<p class="lead">Take a seat at the table.</p><p class="dim">Room ${esc(room)}</p>
         <label class="fld">Your name<input id="jName" value="${esc(name)}" maxlength="16" autocomplete="off" placeholder="First name"></label>
         <div class="facepick">${cameo(face(), 'big')}<button class="btn small" id="jFace">Another face</button></div>
-        <p class="err" id="jErr">${status === 'error' ? 'Cannot reach the game. Check the code from the big screen.' : ''}</p>`,
+        <p class="err" id="jErr">${status === 'error' ? 'Cannot reach the game yet. Check your connection.' : ''}</p>`,
         '<button class="btn primary" id="jGo">Take your seat</button>');
     },
-    wait() { return page('You are in', `<div class="center">${cameo(face(), 'big')}<p class="lead">${esc(name)}</p><p>Watch the big screen. The season begins when everyone has arrived.</p><p class="dim">${status === 'online' ? 'Connected' : 'Connecting…'} to room ${esc(room)}</p></div>`, '<button class="btn quiet" id="jLeave">Change name or room</button>'); },
+    wait() { return page('You are in', `<div class="center">${cameo(face(), 'big')}<p class="lead">${esc(name)}</p><p>Watch the big screen. The season begins when everyone has arrived.</p><p class="dim">${status === 'online' ? 'Connected' : 'Connecting…'} to room ${esc(room)}</p></div>`, '<button class="btn quiet" id="jLeave">Change my name</button>'); },
     sent() { return page('Sent', '<div class="center"><p class="lead">Eyes on the big screen.</p><p class="dim">Keep your phone to yourself.</p></div>'); },
     idle() {
       if (me.watching || !me.seat) return page('Watching', '<div class="center"><p class="lead">You are watching this season from the gallery.</p></div>');
@@ -116,13 +117,12 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     const p = me && me.prompt;
-    if (t.id === 'jFace') { faceSeed = Math.floor(Math.random() * 1e9); render(true); }
+    if (t.id === 'jFace') { const el = $('#jName'); if (el) name = el.value.trim().slice(0, 16); faceSeed = Math.floor(Math.random() * 1e9); render(true); }
     else if (t.id === 'jGo') {
-      const r = $('#jRoom').value.trim().toUpperCase(), n = $('#jName').value.trim();
-      if (r.length !== 4) { $('#jErr').textContent = 'Enter the four letters shown on the big screen.'; return; }
+      const n = $('#jName').value.trim();
       if (!n) { $('#jErr').textContent = 'Enter your name.'; return; }
-      const changed = r !== room; room = r; name = n.slice(0, 16); joined = true; keep(); AU.init();
-      if (changed || !link) connect(); else send({ t: 'join', name, portrait: face() });
+      name = n.slice(0, 16); joined = true; keep(); N.remember(net); AU.init();
+      if (!link) connect(); else send({ t: 'join', name, portrait: face() });
       render(true);
     }
     else if (t.id === 'jLeave') { send({ t: 'leave' }); joined = false; keep(); render(true); }
