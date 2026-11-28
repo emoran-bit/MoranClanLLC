@@ -39,8 +39,8 @@
 
   const screens = {
     join() {
-      if (!room || !(net.secret || net.local || (net.url && net.key))) return page('Castle ' + esc(C.crest.house()), '<div class="pcrest">' + C.crest.svg({ scroll: true }) + '</div><p class="lead">Point your camera at the code on the big screen to take your seat.</p><p class="dim">This page needs the link inside that code.</p>');
-      return page('Castle ' + esc(C.crest.house()), `<div class="pcrest">${C.crest.svg({ scroll: true })}</div><p class="lead">Take a seat at the table.</p><p class="dim">Room ${esc(room)}</p>
+      if (!room || !(net.secret || net.local || (net.url && net.key))) return page(esc(C.crest.title()), '<div class="pcrest">' + C.crest.svg({ scroll: true }) + '</div><p class="lead">Point your camera at the code on the big screen to take your seat.</p><p class="dim">This page needs the link inside that code.</p>');
+      return page(esc(C.crest.title()), `<div class="pcrest">${C.crest.svg({ scroll: true })}</div><p class="lead">Take a seat at the table.</p><p class="dim">Room ${esc(room)}</p>
         <label class="fld">Your name<input id="jName" value="${esc(name)}" maxlength="16" autocomplete="off" placeholder="First name"></label>
         <div class="facepick">${cameo(face(), 'big')}<button class="btn small" id="jFace">Another face</button></div>
         <p class="err" id="jErr">${status === 'error' ? 'Cannot reach the game yet. Check your connection.' : ''}</p>`,

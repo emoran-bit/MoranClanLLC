@@ -1,4 +1,4 @@
 /* Connection settings for phones. The Project URL and the anon (publishable) key are public values by design.
    Never put a service_role key or any other secret in this file. */
-/* house: the family name shown on the castle, the shield and the scroll. */
-window.CASTLE_CONFIG = { house: 'Moran', supabaseUrl: '', supabaseKey: '' };
+/* title: the name of the game, shown on every screen. house: the family name on the scroll under the shield. */
+window.CASTLE_CONFIG = { title: 'House of Traitors', house: 'Moran', supabaseUrl: '', supabaseKey: '' };

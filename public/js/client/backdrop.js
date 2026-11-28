@@ -8,6 +8,7 @@
   const B = C.backdrop = {}, K = C.crest = {};
   const house = () => (root.CASTLE_CONFIG && root.CASTLE_CONFIG.house) || 'Moran';
   K.house = house;
+  K.title = () => (root.CASTLE_CONFIG && root.CASTLE_CONFIG.title) || 'The Castle';
 
   const star = (cx, cy, R, r) => { r = r || R * 0.42; let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; p += (cx + q * Math.cos(a)).toFixed(1) + ',' + (cy + q * Math.sin(a)).toFixed(1) + ' '; } return p.trim(); };
   let uid = 0;

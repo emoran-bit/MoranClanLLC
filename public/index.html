@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/castle.css">
-<title>Castle Moran</title>
+<title>House of Traitors</title>
 <style>body{overflow:auto}.home{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}.home h1{font:600 clamp(44px,10vw,112px)/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi);margin:0;text-shadow:0 4px 40px #000}.home p{margin:0;color:var(--bone);max-width:30em;text-shadow:0 2px 10px #000}.home nav{display:grid;gap:12px;margin-top:8px;width:min(100%,360px)}.home .btn{min-height:58px;font-size:16px}.home small{color:var(--ash);font-size:15px;text-shadow:0 1px 6px #000}</style>
 <body>
 <main class="home" id="home">
@@ -22,7 +22,7 @@
 <script src="js/client/backdrop.js"></script>
 <script>
   (function () { var C = window.CASTLE; C.backdrop.mount(document.getElementById('home')); C.backdrop.mood('night', 0.3);
-    document.getElementById('homeCrest').innerHTML = C.crest.svg({ scroll: true }); document.getElementById('homeName').textContent = 'Castle ' + C.crest.house(); document.getElementById('homeRule').innerHTML = C.crest.divider(); })();
+    document.getElementById('homeCrest').innerHTML = C.crest.svg({ scroll: true }); document.getElementById('homeName').textContent = C.crest.title(); document.getElementById('homeRule').innerHTML = C.crest.divider(); })();
 </script>
 </body>
 </html>

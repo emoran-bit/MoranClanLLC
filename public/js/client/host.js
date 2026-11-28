@@ -127,7 +127,7 @@
     if (S) return;
     meta('Lobby'); const url = N.joinLink(net), list = Object.keys(players);
     scene(`<div class="lobby">
-      <div class="lobby-join"><div class="lobby-head">${K.svg({ scroll: true })}<div><h1 class="house">Castle ${esc(K.house())}</h1><p class="small">A season of trust and betrayal</p></div></div>
+      <div class="lobby-join"><div class="lobby-head">${K.svg({ scroll: true })}<div><h1 class="house">${esc(K.title())}</h1><p class="small">A season of trust and betrayal</p></div></div>
         <div class="join-row"><div class="qr">${qr(url)}</div><div><p class="eyebrow">Join on your phone</p><h2 class="code">${esc(room)}</h2></div></div>
         <p class="small">Point your phone's camera at the code and open the link.</p>
         <p class="small" id="lobbyNet">${esc(netText())}</p><p class="lobby-links"><button class="btn small quiet" id="copyLink">Copy the join link</button><button class="btn small quiet" id="setNet">Use my own Supabase</button></p></div>
@@ -174,7 +174,7 @@
     },
     async arrival() {
       meta('Arrival'); AU.music('title'); AU.ambience('rain'); BD.mood('night');
-      await card('Castle ' + K.house(), 'A season begins', 4, true);
+      await card(K.title(), 'A season begins', 4, true);
       scene(grid(S.order, {}), 'gallery');
       await say(L.host.welcome(S));
       await ask(S.humans, 'role', () => ({}), { seconds: 90, label: 'Opening their letters:' });
@@ -368,7 +368,7 @@
 
   /* ---------- start ---------- */
   BD.mount(document.querySelector('.tv'));
-  $('.tv-brand').innerHTML = K.svg() + '<span>Castle ' + esc(K.house()) + '</span>';
+  $('.tv-brand').innerHTML = K.svg() + '<span>' + esc(K.title()) + '</span>';
   try { saved = JSON.parse(localStorage.getItem('castle-host') || 'null'); } catch (e) { saved = null; }
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   room = net.room || (saved && saved.room) || U.range(4).map(() => letters[Math.floor(Math.random() * letters.length)]).join('');
