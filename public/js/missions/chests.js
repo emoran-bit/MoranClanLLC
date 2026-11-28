@@ -6,6 +6,7 @@
   const C = root.CASTLE, U = C.util, kit = C.kit;
   const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   const word = n => NUM[n] || String(n), Word = n => U.cap(word(n)), ROMAN = ['I', 'II', 'III'], ORD = ['first', 'second', 'third'];
+  const WIN_SHARE = 0.4;      /* the mission succeeds when this share of all the gold is banked */
 
   const CSS = `
 .m-chests .ch{position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -135,8 +136,8 @@
   const DEF = {
     id: 'chests', title: 'The Chests', tagline: 'Take the gold. Stop before the snare.', location: 'crypt', shield: true,
     hostIntro: [
-      'Three chambers under the chapel. Eight chests in each.',
-      'Most hold gold for the Fund. Some hold a snare, and I will tell you only how many.',
+      'Three chambers under the chapel. Eight chests in each: most hold a little gold, one holds a great deal.',
+      'Some hold a snare. I will tell you how many, and nothing more.',
       'Bank what you have found and walk on, or open one more.',
       'One chest holds something that is not for the Fund at all.'
     ],
@@ -154,8 +155,13 @@
 
       /* ----- what is in every chest, fixed by the seed before play begins ----- */
       const snares = ctx.stage ? [diff === 2 ? 3 : 2] : diff === 0 ? [2, 2, 2] : diff === 2 ? [3, 3, 4] : [2, 2, 3];
-      const shieldCh = ctx.stage ? -1 : 1 + Math.floor(rng() * 2), MULT = [1, 1.35, 1.8];
-      const weights = snares.map((s, c) => { const n = 8 - s - (c === shieldCh ? 1 : 0); return U.range(n).map(j => (0.45 + 2.3 * Math.pow(n > 1 ? j / (n - 1) : 1, 1.5)) * (0.85 + 0.3 * rng()) * MULT[c]); });
+      const shieldCh = ctx.stage ? -1 : 1 + Math.floor(rng() * 2), MULT = [1, 1.2, 1.45];      /* later chambers are richer */
+      /* Varied amounts: small purses and, in every chamber, one hoard worth about three fifths of the gold there. */
+      const weights = snares.map((s, c) => {
+        const n = 8 - s - (c === shieldCh ? 1 : 0), small = U.range(n - 1).map(j => (0.5 + (n > 2 ? j / (n - 2) : 0)) * (0.85 + 0.3 * rng()));
+        const raw = small.concat([U.sum(small) * (1.4 + 0.4 * rng())]), k = MULT[c] / U.sum(raw);
+        return raw.map(w => w * k);
+      });
       const flat = [].concat.apply([], weights), sumW = U.sum(flat), fundMax = ctx.maxFund > 0 ? ctx.maxFund : 10000, per = fundMax / flat.length;
       const unit = per >= 400 ? 100 : per >= 200 ? 50 : per >= 40 ? 10 : 1, units = Math.max(flat.length, Math.round(fundMax / unit));
       const share = flat.map(w => w / sumW * units), amt = share.map(x => Math.max(1, Math.floor(x)));
@@ -198,7 +204,10 @@
       const tagOf = it => it.kind === 'gold' ? kit.money(it.amount) : it.kind === 'snare' ? 'Snare' : 'The shield';
       function showRisk(lost) { riskEl.querySelector('b').textContent = kit.money(atRisk); riskEl.classList.toggle('none', !atRisk && !lost); riskEl.classList.toggle('lost', !!lost); }
       function showFund() { hud.setScore(kit.money(banked)); }
-      function showOdds() { const ch = chambers[ci], c = closed(ch).length; oddsEl.textContent = Word(ch.snares) + (ch.snares === 1 ? ' snare lies' : ' snares lie') + ' among the ' + word(c) + ' closed chests.'; }
+      function showOdds() {
+        const ch = chambers[ci], c = closed(ch).length, found = ch.items.some(it => it.open && it.amount === ch.top);
+        oddsEl.textContent = Word(ch.snares) + (ch.snares === 1 ? ' snare lies' : ' snares lie') + ' among the ' + word(c) + ' closed chests. ' + (found ? 'The richest chest is found.' : 'The richest holds ' + kit.money(ch.top) + '.');
+      }
       function tell(text) { sayEl.textContent = text || ''; hud.note(text || ''); }
       function showArches() {
         archEls.forEach((a, k) => {
@@ -265,7 +274,7 @@
           atRisk = 0; showRisk(true); endChamber('snare');
         } else {
           phase = 'choice'; choiceAt = performance.now(); sfx('reveal');
-          choiceEl.querySelector('p').textContent = 'Take it and no one can banish you tonight' + (atRisk ? ', but the ' + kit.money(atRisk) + ' at risk in this chamber is forfeit.' : '. This chamber ends here.') + ' Leave it and the chest is sealed for good.';
+          choiceEl.querySelector('p').textContent = 'Take it and it is yours alone' + (atRisk ? ', but the ' + kit.money(atRisk) + ' at risk in this chamber is forfeit.' : ', and this chamber ends here.') + ' Leave it and the chest is sealed for good.';
           choiceEl.hidden = false; tell('The shield. Take it, or leave it?'); q('.ch-leave').focus({ preventScroll: true });
         }
       }
@@ -300,6 +309,7 @@
       function endChamber(kind) {
         const ch = chambers[ci];
         phase = 'between'; ch.end = kind; bankBtn.disabled = true; choiceEl.hidden = true;
+        oddsEl.textContent = closed(ch).length ? 'The other chests show what they held.' : '';
         ch.items.forEach((it, k) => { if (it.open || it.sealed) return; const c = chestEls[k]; fill(c, it); c.classList.add('open', 'ghost', it.kind); c.setAttribute('aria-label', label(k, { kind: it.kind, amount: it.amount, open: true })); });
         showArches();
         after(reduced ? 0.7 : kind === 'bank' ? 1.5 : 2.1, () => { if (ended) return; if (ci + 1 >= chambers.length) return finish(); ci++; enter(); });
@@ -307,7 +317,7 @@
       function finish() {
         if (ended || destroyed) return;
         ended = true; phase = 'over'; timer.stop(); bankBtn.disabled = true; choiceEl.hidden = true; showArches(); showFund();
-        const score = totalGold ? banked / totalGold : 0, success = !timedOut && score >= 0.4;
+        const score = totalGold ? banked / totalGold : 0, success = !timedOut && score >= WIN_SHARE;
         const nBank = chambers.filter(c => c.end === 'bank' && c.banked > 0).length, nSnare = chambers.filter(c => c.end === 'snare').length, lost = U.sum(chambers.map(c => c.lost));
         const bits = [];
         if (nBank) bits.push('banked ' + word(nBank) + (nBank === 1 ? ' chamber' : ' chambers'));

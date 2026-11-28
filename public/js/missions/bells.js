@@ -73,7 +73,7 @@
     const sill = U.clamp(H * 0.07, 20, 34), yb = H - sill, ya = lint + U.clamp(H * 0.035, 8, 18), oh = yb - ya;
     const ow = Math.min(W - 2 * U.clamp(W * 0.055, 14, 60), oh * 1.75);
     const x0 = (W - ow) / 2, x1 = W - x0, cx = W / 2;
-    const rise = Math.min(ow * 0.5, oh * 0.4), ys = ya + rise;
+    const rise = Math.min(ow * 0.78, oh * 0.4), ys = ya + rise;
     const beamH = U.clamp(H * 0.048, 13, 22), beamY = ys + 2, pivY = beamY + beamH;
     const side = U.clamp(ow * 0.028, 5, 30), colW = (ow - 2 * side) / 5, drop = yb - pivY;
     const bw0 = Math.min(colW * 0.9, drop * 0.46, 150);

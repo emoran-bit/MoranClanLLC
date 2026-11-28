@@ -15,7 +15,7 @@
   const SIZES = [[11, 9, 10], [13, 11, 12], [17, 13, 14]], STAGE_SIZE = [9, 7, 6];   /* columns, rows, coins */
   /* Drawing proportions, as fractions of one cell: hedge thickness, hedge height, margins round the maze. */
   const G = { tx: 0.30, ty: 0.25, hh: 0.13, ml: 0.26, mr: 0.26, mt: 0.76, mb: 0.32 };
-  const STEP = 0.135, FOG = '#04060c', MEMORY = 0.3, SIDE = 204, GAP = 20, PAD_H = 152, FRAME = 10;
+  const STEP = 0.135, FOG = '#04060c', MEMORY = 0.36, SIDE = 204, GAP = 20, PAD_H = 152, FRAME = 10;
 
   const CSS = `
 .m-maze .mz{position:absolute;inset:0;margin:0 auto;display:grid;align-content:center;justify-items:center;gap:10px 20px}
@@ -24,6 +24,7 @@
 .m-maze .mz.tall .mz-frame{grid-row:1;grid-column:1 / -1}
 .m-maze .mz.tall .mz-info{grid-row:2;grid-column:1}
 .m-maze .mz.tall .mz-pad{grid-row:2;grid-column:2}
+.m-maze .m-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-maze .mz-frame{position:relative;padding:4px;border:1px solid var(--gold-lo);background:#050506;box-shadow:0 0 0 1px #000,0 18px 48px #000b}
 .m-maze .mz-frame::before{content:"";position:absolute;inset:3px;border:1px solid #c9a45c3d;pointer-events:none;z-index:1}
 .m-maze .mz-frame canvas{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -171,7 +172,8 @@
         for (let i = 0; i < cells && best < 0; i++) if (!used.has(i)) best = i;
         used.add(best); coinCells.push(best);
       }
-      const art = C.rng(Math.floor(rng() * 4294967296) || 1);
+      const artSeed = Math.floor(rng() * 4294967296) || 1;
+      let art = C.rng(artSeed);
 
       const hud = kit.hud(ctx, DEF), team = kit.team(ctx, hud), people = Math.max(1, ctx.team.length);
       /* Each teammate walks a maze of their own, off-screen: a pace curve for the gold and a seeded time at the gate. */
@@ -231,7 +233,7 @@
           if (x < 0 || y < 0 || x >= cols || y >= rows || dx * dx + dy * dy > 6.25 || !sees(open, cols, px, py, x, y)) continue;
           const i = idx(x, y);
           lit[i] = 1;
-          if (!seen[i]) { seen[i] = 1; if (i === gateI && steps) say('There is the gate. Reach it before it closes.', 2, 3); }
+          if (!seen[i]) { seen[i] = 1; if (i === gateI && steps) say('There is the gate.', 2, 3); }
         }
       }
 
@@ -368,6 +370,7 @@
       }
       function build(rot, u, mode) {
         const vc = rot ? rows : cols, vr = rot ? cols : rows, v = { rot, u, mode, vc, vr };
+        art = C.rng(artSeed);
         const tx = v.tx = Math.max(4, Math.round(u * G.tx)), ty = v.ty = Math.max(3, Math.round(u * G.ty)), hh = v.hh = Math.max(2, Math.round(u * G.hh));
         const ox = v.ox = Math.round(u * G.ml), oy = v.oy = Math.round(u * G.mt);
         const Wp = v.W = ox + vc * u + Math.round(u * G.mr), Hp = v.H = oy + vr * u + Math.round(u * G.mb);
@@ -389,7 +392,7 @@
 
         /* gravel */
         const tile = mk(192, 192), tg = tile.getContext('2d');
-        tg.fillStyle = '#a29984'; tg.fillRect(0, 0, 192, 192);
+        tg.fillStyle = '#b4aa92'; tg.fillRect(0, 0, 192, 192);
         for (let k = 0; k < 4200; k++) {
           tg.fillStyle = art() < 0.5 ? 'rgba(58,52,42,' + (0.1 + art() * 0.22) + ')' : 'rgba(240,232,210,' + (0.07 + art() * 0.2) + ')';
           tg.beginPath(); tg.arc(art() * 192, art() * 192, 0.4 + art() * u / 38, 0, TAU); tg.fill();
@@ -408,15 +411,15 @@
         b.shadowColor = 'rgba(0,0,0,0.62)'; b.shadowBlur = u * 0.2; b.shadowOffsetX = u * 0.07; b.shadowOffsetY = u * 0.1; b.fill();
         b.shadowColor = 'rgba(0,0,0,0.55)'; b.shadowBlur = u * 0.07; b.shadowOffsetX = 0; b.shadowOffsetY = u * 0.02; b.fill(); b.restore();
         /* the hedge sides: the footprint drawn again and again, rising to the top face */
-        for (let k = 0; k <= hh; k++) { const t = k / hh; b.fillStyle = 'rgb(' + Math.round(5 + 9 * t) + ',' + Math.round(10 + 17 * t) + ',' + Math.round(7 + 12 * t) + ')'; b.beginPath(); trace(b, tiles, 0, -k); b.fill(); }
+        for (let k = 0; k <= hh; k++) { const t = k / hh; b.fillStyle = 'rgb(' + Math.round(7 + 13 * t) + ',' + Math.round(14 + 24 * t) + ',' + Math.round(10 + 16 * t) + ')'; b.beginPath(); trace(b, tiles, 0, -k); b.fill(); }
         /* the top faces: a slightly lighter green, a leaf texture, a moonlit edge and a shaded edge */
         b.save(); b.beginPath(); trace(b, tiles, 0, -hh); b.clip();
         const top = b.createLinearGradient(0, 0, Wp, Hp);
-        top.addColorStop(0, '#254330'); top.addColorStop(1, '#182c1f'); b.fillStyle = top; b.fillRect(0, 0, Wp, Hp);
+        top.addColorStop(0, '#335f41'); top.addColorStop(1, '#234430'); b.fillStyle = top; b.fillRect(0, 0, Wp, Hp);
         for (const t of tiles) {
           for (let k = Math.round(t.w * t.h / (u * u) * 240); k > 0; k--) {
             const a = (0.022 + 0.03 * art()) * u, q = art();
-            b.fillStyle = q < 0.5 ? 'rgba(70,112,76,0.3)' : q < 0.93 ? 'rgba(5,12,8,0.4)' : 'rgba(156,192,146,0.24)';
+            b.fillStyle = q < 0.5 ? 'rgba(98,146,100,0.3)' : q < 0.92 ? 'rgba(6,16,10,0.36)' : 'rgba(176,208,160,0.3)';
             b.beginPath(); b.ellipse(t.x + art() * t.w, t.y - hh + art() * t.h, a, a * 0.55, art() * Math.PI, 0, TAU); b.fill();
           }
         }
@@ -480,7 +483,7 @@
         sq.lineWidth = Math.max(1.2, u * 0.05); sq.beginPath(); sq.moveTo(sm - sw * 0.24, 3 + shh * 0.6); sq.lineTo(sm, 3 + shh * 0.34); sq.lineTo(sm + sw * 0.24, 3 + shh * 0.6); sq.stroke();
         v.shape = shape; v.sw = sw + 8; v.sh = shh + 10;
         const R = v.R = Math.round(u * 3.15), disc = stops => { const c = mk(R * 2, R * 2), q = c.getContext('2d'), gr = q.createRadialGradient(R, R, 0, R, R, R); stops.forEach(s => gr.addColorStop(s[0], s[1])); q.fillStyle = gr; q.fillRect(0, 0, R * 2, R * 2); return c; };
-        v.light = disc([[0, 'rgba(255,255,255,1)'], [0.22, 'rgba(255,255,255,0.97)'], [0.42, 'rgba(255,255,255,0.78)'], [0.6, 'rgba(255,255,255,0.48)'], [0.78, 'rgba(255,255,255,0.2)'], [0.9, 'rgba(255,255,255,0.07)'], [1, 'rgba(255,255,255,0)']]);
+        v.light = disc([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,0.9)'], [0.68, 'rgba(255,255,255,0.62)'], [0.82, 'rgba(255,255,255,0.3)'], [0.93, 'rgba(255,255,255,0.1)'], [1, 'rgba(255,255,255,0)']]);
         v.glow = disc([[0, 'rgba(255,178,94,0.34)'], [0.3, 'rgba(255,170,84,0.2)'], [0.62, 'rgba(255,160,70,0.07)'], [1, 'rgba(255,150,60,0)']]);
         v.fog = mk(Wp, Hp); v.fogG = v.fog.getContext('2d'); v.lightCv = mk(Wp, Hp); v.lightG = v.lightCv.getContext('2d');
         /* the fog masks: four pixels a cell, stretched soft, with a ring of cells round the edge for the outer hedge */
@@ -651,7 +654,7 @@
       /* ----- begin ----- */
       ai.forEach(a => team.set(a.m.id, 0, '0/' + COINS));
       hud.setTime(total, total); showGold(); look(); layout();
-      say('Walk with the arrow keys or the pad. Tap a path you have seen to go there.', 0, 0);
+      say('Use the pad, or tap a path you have seen.', 0, 0);
       raf = requestAnimationFrame(frame);
 
       return {

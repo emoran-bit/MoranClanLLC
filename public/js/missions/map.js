@@ -70,6 +70,10 @@
 .m-map .mp-call.on{color:#4a0e1c;font-style:normal}
 .m-map .mp-call i{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #5a1123;display:grid;place-items:center;font:600 15px/1 var(--display);font-style:normal;color:#5a1123}
 .m-map .mp-root.tight .mp-help{display:none}
+.m-map .mp-root:not(.wide) .mp-status{padding:4px 8px;letter-spacing:.01em;gap:6px}
+.m-map .mp-root:not(.wide) .mp-stat{gap:6px}
+.m-map .mp-root:not(.wide) .mp-cache-i svg{width:21px;height:18px}
+.m-map .mp-root:not(.wide) .mp-digs-i{gap:1px}
 .m-map .mp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 `;
 
