@@ -1,0 +1,10 @@
+{
+  "name": "the-castle",
+  "private": true,
+  "description": "An original social-deduction game for a shared screen and phones.",
+  "scripts": {
+    "serve": "python3 -m http.server 8123 --bind 127.0.0.1 --directory public",
+    "test:rules": "node test/sim.js 300",
+    "test:party": "node test/party.test.js 4 40 10"
+  }
+}

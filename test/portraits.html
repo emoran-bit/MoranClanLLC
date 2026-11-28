@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Portrait check</title>
+<link rel="stylesheet" href="../public/css/castle.css">
+<style>
+  body{overflow:auto;padding:24px}
+  .grid{display:grid;grid-template-columns:repeat(6,150px);gap:18px}
+  .cell{text-align:center;font-size:15px;color:var(--ash)}
+  .cell svg{width:150px;display:block}
+</style>
+<div class="grid" id="g"></div>
+<script src="../public/js/core/ns.js"></script>
+<script src="../public/js/client/portraits.js"></script>
+<script>
+  const P = CASTLE.portraits, r = CASTLE.rng(7), g = document.getElementById('g');
+  P.HAIR.forEach((h, i) => { const s = P.random(r); s.hair = h; s.flip = false; s.beard = i === 1 ? 'full' : i === 9 ? 'short' : null; s.glasses = i % 4 === 0; s.neck = P.NECK[i % 5]; const d = document.createElement('div'); d.className = 'cell'; d.innerHTML = P.svg(s) + h + ' / ' + s.neck; g.appendChild(d); });
+  for (let i = 0; i < 6; i++) { const d = document.createElement('div'); d.className = 'cell'; d.innerHTML = P.svg(P.random(r)) + 'random'; g.appendChild(d); }
+</script>

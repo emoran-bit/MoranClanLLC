@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mission harness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/castle.css">
+<style>
+  #stage{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,#1d1822,#09080b 70%)}
+  #result{position:fixed;left:6px;bottom:6px;z-index:99;margin:0;font:12px/1.3 ui-monospace,monospace;color:#9fe0b0;background:#000d;padding:6px 8px;max-width:70vw;max-height:40vh;overflow:auto;white-space:pre-wrap}
+</style>
+<div id="stage"></div>
+<pre id="result" hidden></pre>
+<script src="../public/js/core/ns.js"></script>
+<script src="../public/js/client/audio.js"></script>
+<script src="../public/js/client/portraits.js"></script>
+<script src="../public/js/missions/kit.js"></script>
+<script>
+  (function () {
+    const q = new URLSearchParams(location.search), id = q.get('m');
+    const num = (k, d) => q.has(k) ? +q.get(k) : d;
+    window.__paused = false;
+    document.addEventListener('pointerdown', () => { CASTLE.audio.init(); CASTLE.audio.resume(); }, { once: true });
+    const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+    const extra = (q.get('also') || '').split(',').filter(Boolean);
+    Promise.all(extra.map(x => load('../public/js/missions/' + x + '.js'))).then(() => load('../public/js/missions/' + id + '.js')).then(() => {
+      const def = CASTLE.missions.get(id), rng = CASTLE.rng(num('seed', 7));
+      const cast = [['you', 'You', 0.6, 0.6, true], ['ada', 'Adaeze', 0.9, 0.8], ['bram', 'Bram', 0.35, 0.3], ['cleo', 'Clementine', 0.7, 0.5], ['dov', 'Dov', 0.55, 0.9], ['esme', 'Esme', 0.8, 0.4], ['finn', 'Finnegan', 0.25, 0.7], ['greta', 'Greta', 0.6, 0.6]];
+      const team = cast.slice(0, num('team', 8)).map(c => ({ id: c[0], name: c[1], initials: c[1].slice(0, 2), skill: c[2], nerve: c[3], isHuman: !!c[4] }));
+      const ctx = {
+        root: document.getElementById('stage'), rng, difficulty: num('d', 1), seconds: num('seconds', 240), maxFund: num('fund', 35000),
+        team, human: 'you', stage: num('stage', 0) === 1, audio: CASTLE.audio, reducedMotion: num('rm', 0) === 1, timeScale: num('ts', 1),
+        paused: () => window.__paused,
+        finish(res) { window.__finishCount = (window.__finishCount || 0) + 1; window.__result = res; const pre = document.getElementById('result'); pre.hidden = false; pre.textContent = JSON.stringify(res, null, 1); }
+      };
+      window.__ctx = ctx; window.__def = def; window.__mission = def.start(ctx);
+    }).catch(e => { document.getElementById('result').hidden = false; document.getElementById('result').textContent = String(e); });
+  })();
+</script>
+</html>

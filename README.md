@@ -1,17 +1,38 @@
 # The Castle
 
-An original social-deduction game played on a shared screen with a phone for every player. In development.
+An original social-deduction game played on a shared screen with a phone for every player. Development build.
+
+## Play
+
+1. Open the site on the television or laptop everyone can see and choose **This is the shared screen**.
+2. Press **Connect Supabase** and paste a Supabase Project URL and anon (publishable) key. This is what lets phones reach the screen.
+3. Each player scans the code on the screen with their phone, picks a name and a face, and takes a seat.
+4. Choose the number of contestants and the length, then **Begin the season**. AI guests fill the empty chairs.
+
+Controls on the shared screen: **Skip** (or the N key) moves past the current wait, **Pause** (or the space bar) stops every clock.
 
 ## Layout
 
 | Path | What lives there |
 | --- | --- |
-| `public/` | The game client. Vercel serves this folder as the site. |
-| `api/` | Server functions (the authoritative game server). To come. |
-| `supabase/` | Database schema and policies. To come. |
-| `test/` | Simulated seasons and browser tests. |
+| `public/` | The game. Vercel serves this folder as the site. |
+| `public/js/core/` | The rules engine and the season director. Deterministic and seeded. |
+| `public/js/ai/` | The AI contestants: relationships, memory, suspicion, votes, night decisions. |
+| `public/js/missions/` | The mini-games. One file each, built on `kit.js`; the contract is in `API.md`. |
+| `public/js/client/` | The shared screen (`host.js`), the phone (`phone.js`), the wire between them (`net.js`), sound and portraits. |
+| `test/` | Simulated seasons (`sim.js`), a full season through the real pages (`party.test.js`), and one test per mission. |
 
-## Rules for this repository
+## Tests
 
-- No secrets in the repository. Keys live in Vercel environment variables and Supabase settings.
-- This project is independent of any other system. It stores a display name, game settings and the state of a season, and nothing else.
+```
+npm run test:rules     # 300 simulated seasons with 0 to 12 human seats; checks every rule invariant
+npm run serve          # in one terminal
+npm run test:party     # in another: one screen and four phones play a whole season in a test browser
+```
+
+## Status of this build
+
+- The shared screen runs the game engine in its own browser and sends each phone its private view. A server-run engine replaces this later without changing the screens.
+- Art is procedural and sound is synthesised. Both are stand-ins.
+- No secrets belong in this repository. The Supabase anon key is a public value by design; never commit a service_role key.
+- This project is independent of any other system. It stores nothing beyond a display name and the season in progress, in the browser of the shared screen.
