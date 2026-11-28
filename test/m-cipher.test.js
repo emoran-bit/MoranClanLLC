@@ -41,6 +41,7 @@ async function checkLayout(page, label) {
     const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
     return {
       vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
+      shift: document.querySelector('.c-root').scrollLeft + document.querySelector('.c-root').scrollTop,
       stage: box(document.querySelector('.m-stage')), sheet: box(document.querySelector('.c-sheet')), scroll: box(document.querySelector('.c-scroll')),
       keys: [...document.querySelectorAll('.c-key')].map(box), hint: box(document.querySelector('.c-hint .btn')),
       tiles: [...document.querySelectorAll('.c-tile')].map(box), words: [...document.querySelectorAll('.c-word')].map(box),
@@ -49,6 +50,7 @@ async function checkLayout(page, label) {
     };
   });
   assert.ok(m.sw <= m.vw && m.sh <= m.vh, label + ': the page must not scroll');
+  assert.strictEqual(m.shift, 0, label + ': the desk never slides out of place');
   assert.strictEqual(m.keys.length, 27, label + ': A to Z and a clear key');
   m.keys.forEach(k => assert.ok(k.w >= 40 && k.h >= 44 && k.x >= 0 && k.r <= m.vw + 0.5 && k.b <= m.stage.b + 1, label + ': brass keys at least 40x44 and on screen (' + k.w.toFixed(1) + 'x' + k.h + ')'));
   assert.ok(m.hint.h >= 44 && m.hint.b <= m.stage.b + 1 && m.hint.r <= m.vw, label + ': hint button on screen');
@@ -154,6 +156,7 @@ async function step(name, fn) { await fn(); passed++; console.log('ok   ' + name
     await page.keyboard.press(st.map[x]);
     await page.locator('.c-tile[data-c="' + y + '"]').first().click();
     await page.keyboard.press(st.map[y]);
+    await checkLayout(page, '1280x800 solved');
     const o = await result(page);
     checkResult(o, 'keyboard win');
     assert.strictEqual(o.r.success, true);

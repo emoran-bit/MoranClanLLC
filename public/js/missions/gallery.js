@@ -11,7 +11,7 @@
 .m-gallery .g-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center}
 .m-gallery .g-defs{position:absolute;width:0;height:0}
 .m-gallery .g-wallbox{position:relative;flex:1;min-height:0;width:100%}
-.m-gallery .g-wall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 3px 3px;overflow:hidden;
+.m-gallery .g-wall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 3px 3px;overflow:hidden;overflow:clip;
   background:radial-gradient(120% 80% at 50% -10%,rgba(255,200,130,.12),transparent 60%),linear-gradient(180deg,#261a16,#150e0d);
   box-shadow:0 0 0 1px #040303,0 0 0 2px rgba(128,106,60,.65),0 0 0 3px #040303,0 14px 34px -10px #000}
 .m-gallery .g-wall::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;z-index:8;

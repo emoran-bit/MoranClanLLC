@@ -6,7 +6,7 @@
   const C = root.CASTLE, U = C.util, kit = C.kit;
   const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   const word = n => NUM[n] || String(n), Word = n => U.cap(word(n)), ROMAN = ['I', 'II', 'III'], ORD = ['first', 'second', 'third'];
-  const WIN_SHARE = 0.4;      /* the mission succeeds when this share of all the gold is banked */
+  const WIN_SHARE = 0.3;      /* the mission succeeds when this share of all the gold is banked */
 
   const CSS = `
 .m-chests .ch{position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:8px}

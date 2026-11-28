@@ -40,7 +40,7 @@
   const CSS = `
 .m-cipher .c-root{position:absolute;inset:0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"main" "sugg" "keys" "hint";
   background:radial-gradient(90% 70% at 82% 0%,rgba(255,180,95,.2),transparent 62%),repeating-linear-gradient(92deg,rgba(255,220,170,.016) 0 2px,transparent 2px 9px,rgba(0,0,0,.09) 9px 10px,transparent 10px 23px),linear-gradient(180deg,#221813,#120c0a)}
-.m-cipher .c-root.wide{overflow:hidden;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"main candle" "main sugg" "main hint" "keys keys";gap:12px 18px;padding:14px 16px 12px;box-shadow:inset 0 0 0 1px #050304,inset 0 0 0 2px rgba(128,106,60,.45),inset 0 0 60px rgba(0,0,0,.6)}
+.m-cipher .c-root.wide{overflow:hidden;overflow:clip;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"main candle" "main sugg" "main hint" "keys keys";gap:12px 18px;padding:14px 16px 12px;box-shadow:inset 0 0 0 1px #050304,inset 0 0 0 2px rgba(128,106,60,.45),inset 0 0 60px rgba(0,0,0,.6)}
 .m-cipher .c-main{grid-area:main;min-height:0;display:flex;align-items:center;justify-content:center}
 .m-cipher .c-sheet{position:relative;width:100%;max-height:100%;display:flex;flex-direction:column;min-height:0;color:var(--ink);border-radius:2px 3px 2px 4px;
   background:radial-gradient(40% 30% at 12% 8%,rgba(150,105,45,.16),transparent 70%),radial-gradient(35% 40% at 92% 88%,rgba(140,95,40,.18),transparent 70%),radial-gradient(30% 20% at 70% 20%,rgba(255,250,225,.35),transparent 70%),linear-gradient(175deg,#ecdfbe,#dccb9f 60%,#d2bf90);
@@ -72,7 +72,8 @@
 .m-cipher .c-candle{grid-area:candle;display:none;height:84px;position:relative;pointer-events:none}
 .m-cipher .c-root.wide .c-candle{display:block}
 .m-cipher .c-candle svg{position:absolute;right:26px;bottom:0;height:96px;width:60px;overflow:visible}
-.m-cipher .c-halo{position:absolute;right:-64px;bottom:-30px;width:240px;height:240px;background:radial-gradient(closest-side,rgba(255,196,110,.34),rgba(255,170,90,.1) 55%,transparent);animation:m-cipher-flick 3.3s ease-in-out infinite}
+.m-cipher .c-halo{display:none;position:absolute;right:0;top:0;width:320px;height:240px;pointer-events:none;background:radial-gradient(130px 130px at calc(100% - 72px) 62px,rgba(255,196,110,.34),rgba(255,170,90,.1) 55%,transparent);animation:m-cipher-flick 3.3s ease-in-out infinite}
+.m-cipher .c-root.wide .c-halo{display:block}
 .m-cipher .c-flame{transform-origin:30px 30px;animation:m-cipher-flame 1.8s ease-in-out infinite}
 .m-cipher .c-sugg{grid-area:sugg;min-height:0;align-self:start;display:grid;gap:4px;color:var(--ink);padding:10px 12px 12px;
   background:linear-gradient(178deg,#e3d6b4,#cfbd92);box-shadow:inset 0 0 22px rgba(110,76,28,.35),0 8px 18px rgba(0,0,0,.6);border-radius:2px}
@@ -114,7 +115,7 @@
 @keyframes m-cipher-flick{0%,100%{opacity:.88}30%{opacity:1}55%{opacity:.74}80%{opacity:.95}}
 @keyframes m-cipher-flame{0%,100%{transform:scale(1,1) rotate(-1deg)}40%{transform:scale(.93,1.08) rotate(2deg)}70%{transform:scale(1.05,.95) rotate(-2deg)}}`;
 
-  const CANDLE = '<div class="c-halo"></div><svg viewBox="0 0 60 96" aria-hidden="true"><defs>' +
+  const CANDLE = '<svg viewBox="0 0 60 96" aria-hidden="true"><defs>' +
     '<linearGradient id="mc-wax" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3a584"/><stop offset=".42" stop-color="#f6edd4"/><stop offset="1" stop-color="#96876a"/></linearGradient>' +
     '<linearGradient id="mc-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e4b0"/><stop offset=".5" stop-color="#b9934c"/><stop offset="1" stop-color="#57431e"/></linearGradient>' +
     '<radialGradient id="mc-fire" cx="50%" cy="72%" r="60%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffc661"/><stop offset="1" stop-color="#d9601c"/></radialGradient></defs>' +
@@ -174,7 +175,7 @@
     const rootEl = kit.el('div', 'c-root' + (ctx.reducedMotion ? ' c-rm' : ''));
     rootEl.innerHTML = '<div class="c-main"><div class="c-sheet"><div class="c-scroll"><div class="c-msg" role="group" aria-label="The cipher message"></div></div>' +
       '<div class="c-tally" role="group" aria-label="How often each cipher letter appears, most frequent first"><span class="c-tally-h">Tally</span><div class="c-tally-row"></div></div></div></div>' +
-      '<div class="c-candle" aria-hidden="true">' + CANDLE + '</div>' +
+      '<div class="c-halo" aria-hidden="true"></div><div class="c-candle" aria-hidden="true">' + CANDLE + '</div>' +
       '<section class="c-sugg" aria-label="Suggestions" hidden><h3>Suggestions</h3><p class="c-sugg-empty">Nobody has spoken yet.</p><div class="c-sugg-list"></div></section>' +
       '<div class="c-keys" role="group" aria-label="Letters"></div>' +
       '<div class="c-hint"><button type="button" class="btn"><span>Ask the Castellan</span><span class="c-cost">costs ' + kit.money(hintCost) + '</span></button></div>';

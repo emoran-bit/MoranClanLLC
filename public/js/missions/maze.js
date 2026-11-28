@@ -212,7 +212,7 @@
         '<div class="mz-frame"><i class="mz-c tl"></i><i class="mz-c tr"></i><i class="mz-c bl"></i><i class="mz-c br"></i><canvas role="img" aria-label="The hedge maze, seen from above by lantern light."></canvas></div>' +
         '<div class="mz-pad" role="group" aria-label="Walk">' + [[N, 'up'], [W, 'left'], [E, 'right'], [S, 'down']].map(k => '<button type="button" class="btn mz-key" data-d="' + k[0] + '" aria-label="Walk ' + k[1] + '">' + ARROW(k[0]) + '</button>').join('') + '<i class="mz-hub"></i></div>';
       hud.stage.appendChild(wrap);
-      const canvas = wrap.querySelector('canvas'), g = canvas.getContext('2d'), frameEl = wrap.querySelector('.mz-frame');
+      const canvas = wrap.querySelector('canvas'), g = canvas.getContext('2d');
       const countEl = wrap.querySelector('.mz-count b'), pipEls = wrap.querySelectorAll('.mz-pips i'), shieldEl = wrap.querySelector('.mz-shield');
 
       function say(text, level, hold) { if ((level || 0) < noteLevel && clock < noteUntil) return; hud.note(text); noteLevel = level || 0; noteUntil = clock + (hold || 0); }
