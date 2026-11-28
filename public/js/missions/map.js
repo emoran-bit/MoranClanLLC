@@ -68,7 +68,7 @@
 .m-map .mp-call{order:3;padding:6px 10px;font-style:italic;color:var(--ink-soft);min-height:34px;display:flex;align-items:center;gap:8px}
 .m-map .mp-root.wide .mp-call{padding:10px 14px;min-height:58px}
 .m-map .mp-call.on{color:#4a0e1c;font-style:normal}
-.m-map .mp-call i{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid #5a1123;display:grid;place-items:center;font:600 13px/1 var(--display);font-style:normal;color:#5a1123}
+.m-map .mp-call i{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #5a1123;display:grid;place-items:center;font:600 15px/1 var(--display);font-style:normal;color:#5a1123}
 .m-map .mp-root.tight .mp-help{display:none}
 .m-map .mp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 `;
@@ -153,12 +153,12 @@
 
       /* ---------- DOM ---------- */
       const rootEl = kit.el('div', 'mp-root');
-      rootEl.innerHTML = '<div class="mp-viewwrap"><div class="mp-view" tabindex="0" role="application" aria-label="Map of the castle grounds, ' + cols + ' by ' + rows + ' plots. Arrow keys move the cursor, Enter digs."><div class="mp-sheet"><svg class="mp-art" aria-hidden="true"></svg><svg class="mp-live"></svg></div></div></div>' +
+      rootEl.innerHTML = '<div class="mp-viewwrap"><div class="mp-view" tabindex="0" role="application" aria-label="Map of the castle grounds, ' + cols + ' by ' + rows + ' plots. Arrow keys move the cursor, Enter digs."><div class="mp-sheet"><svg class="mp-art" aria-hidden="true"></svg><svg class="mp-live"><g class="mp-dyn"></g><g class="mp-hits"></g></svg></div></div></div>' +
         '<div class="mp-side"><div class="mp-status"><span class="mp-stat"><span class="mp-cache-t"></span><span class="mp-icons mp-cache-i"></span></span><span class="mp-stat"><span class="mp-digs-t"></span><span class="mp-icons mp-digs-i"></span></span></div>' +
         '<div class="mp-help"></div><div class="mp-call"' + (mates.length ? '' : ' hidden') + '></div></div><p class="mp-sr" aria-live="polite"></p>';
       hud.stage.appendChild(rootEl);
       const q = s => rootEl.querySelector(s);
-      const wrap = q('.mp-viewwrap'), view = q('.mp-view'), sheet = q('.mp-sheet'), art = q('.mp-art'), live = q('.mp-live'), statusEl = q('.mp-status'), help = q('.mp-help'), callEl = q('.mp-call'), sr = q('.mp-sr');
+      const wrap = q('.mp-viewwrap'), view = q('.mp-view'), sheet = q('.mp-sheet'), art = q('.mp-art'), live = q('.mp-live'), dyn = q('.mp-dyn'), hits = q('.mp-hits'), statusEl = q('.mp-status'), help = q('.mp-help'), callEl = q('.mp-call'), sr = q('.mp-sr');
 
       /* the worked example, in the instructions corner */
       (function () {
@@ -187,6 +187,9 @@
         sheet.style.width = sw + 'px'; sheet.style.height = sh + 'px';
         view.style.width = Math.min(sw, Math.max(120, aw)) + 'px'; view.style.height = Math.min(sh, Math.max(120, ah)) + 'px';
         [art, live].forEach(el => el.setAttribute('viewBox', `0 0 ${sw} ${sh}`));
+        let h = '';
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) h += `<rect class="mp-plot" data-c="${c}" data-r="${r}" x="${geo.gx + c * p}" y="${geo.gy + r * p}" width="${p}" height="${p}"/>`;
+        hits.innerHTML = h;
         art.innerHTML = artSVG(); paint(); edges();
         if (view.scrollWidth > view.clientWidth + 2 && !hinted) { hinted = true; hud.note('Slide the map sideways to see all of it.'); }
       }
@@ -249,8 +252,8 @@
           s += `<g class="mp-mark" data-c="${mk.c}" data-r="${mk.r}" data-d="${mk.d}"><path${fresh} d="M${f(x - a)} ${f(y - a)}L${f(x + a)} ${f(y + a)}M${f(x + a)} ${f(y - a)}L${f(x - a)} ${f(y + a)}" stroke="#2b2117" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" fill="none"/><text class="mp-dist" x="${f(x)}" y="${f(y)}" dy=".35em" font-size="${f(fs)}">${mk.d}</text></g>`;
         });
         if (cursor && phase !== 'over') { const x = gx + cursor[0] * p, y = gy + cursor[1] * p, k = p * 0.28; s += `<g class="mp-cursor" data-c="${cursor[0]}" data-r="${cursor[1]}"><rect x="${x + 2}" y="${y + 2}" width="${p - 4}" height="${p - 4}" fill="#fff6d2" fill-opacity=".28" stroke="#8d1f37" stroke-width="1" stroke-dasharray="2 3"/><path d="M${x + 1.5} ${y + k}V${y + 1.5}H${x + k}M${x + p - k} ${y + 1.5}H${x + p - 1.5}V${y + k}M${x + p - 1.5} ${y + p - k}V${y + p - 1.5}H${x + p - k}M${x + k} ${y + p - 1.5}H${x + 1.5}V${y + p - k}" fill="none" stroke="#5a1123" stroke-width="2.6" stroke-linecap="square"/></g>`; }
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<rect class="mp-plot${landAt(c, r) || spent(c, r) ? ' no' : ''}" data-c="${c}" data-r="${r}" x="${gx + c * p}" y="${gy + r * p}" width="${p}" height="${p}"/>`;
-        live.innerHTML = s;
+        dyn.innerHTML = s;
+        [...hits.children].forEach(el => el.classList.toggle('no', !!(landAt(+el.dataset.c, +el.dataset.r) || spent(+el.dataset.c, +el.dataset.r))));
         live.classList.toggle('locked', phase !== 'dig');
       }
       function paintStatus() {
@@ -338,7 +341,7 @@
       }
 
       /* ---------- input ---------- */
-      const plotOf = e => { const t = e.target.closest ? e.target.closest('.mp-plot') : null; return t ? [+t.dataset.c, +t.dataset.r] : null; };
+      const plotOf = e => { if (!geo) return null; const b = live.getBoundingClientRect(), c = Math.floor((e.clientX - b.left - geo.gx) / geo.p), r = Math.floor((e.clientY - b.top - geo.gy) / geo.p); return c >= 0 && c < cols && r >= 0 && r < rows ? [c, r] : null; };
       const onClick = e => { const pl = plotOf(e); if (pl) dig(pl[0], pl[1]); };
       const onMove = e => { if (e.pointerType !== 'mouse' || over) return; const pl = plotOf(e); if (pl && (pl[0] !== cursor[0] || pl[1] !== cursor[1])) { cursor = pl; const cur = live.querySelector('.mp-cursor'); if (cur && geo) cur.setAttribute('transform', `translate(${(pl[0] - +cur.dataset.c) * geo.p} ${(pl[1] - +cur.dataset.r) * geo.p})`); } };
       live.addEventListener('click', onClick); live.addEventListener('pointermove', onMove); view.addEventListener('scroll', edges);

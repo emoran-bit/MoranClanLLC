@@ -62,9 +62,9 @@ async function walk(page, dirs) {
   }
 }
 async function noOverflow(page) {
-  const m = await page.evaluate(() => { const c = document.querySelector('.mz-frame').getBoundingClientRect(), p = document.querySelector('.mz-pad').getBoundingClientRect(), s = document.querySelector('.m-stage').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight, c, p, s, keys: Array.from(document.querySelectorAll('.mz-key')).map(k => k.getBoundingClientRect().width) }; });
+  const m = await page.evaluate(() => { const c = document.querySelector('.mz-frame').getBoundingClientRect(), p = document.querySelector('.mz-pad').getBoundingClientRect(), i = document.querySelector('.mz-info').getBoundingClientRect(), s = document.querySelector('.m-stage').getBoundingClientRect(); return { i, sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight, c, p, s, keys: Array.from(document.querySelectorAll('.mz-key')).map(k => k.getBoundingClientRect().width) }; });
   assert(m.sw <= m.iw && m.sh <= m.ih, 'no page scrolling');
-  for (const r of [m.c, m.p]) assert(r.left >= m.s.left - 1 && r.right <= m.s.right + 1 && r.top >= m.s.top - 1 && r.bottom <= m.s.bottom + 1, 'the maze and the pad fit inside the stage');
+  for (const r of [m.c, m.p, m.i]) assert(r.left >= m.s.left - 1 && r.right <= m.s.right + 1 && r.top >= m.s.top - 1 && r.bottom <= m.s.bottom + 1, 'the maze, the pad and the plaque fit inside the stage');
   assert(m.p.top >= m.c.bottom - 1 || m.p.left >= m.c.right - 1, 'the pad does not cover the maze');
   m.keys.forEach(w => assert(w >= 48, 'pad buttons are at least 48 px'));
 }

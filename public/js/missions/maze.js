@@ -50,9 +50,14 @@
 .m-maze .mz-hub{grid-area:2/2;place-self:center;width:14px;height:14px;transform:rotate(45deg);border:1px solid var(--gold-lo);background:#0006}
 .m-maze .mz.tall .mz-pad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px)}
 .m-maze .mz.tall .mz-key{width:48px;height:48px}
-.m-maze .mz.tall .mz-info{align-self:stretch;align-content:center;width:100%;padding:10px 14px;gap:8px}
-.m-maze .mz.tall .mz-count b{font-size:36px}
-.m-maze .mz.tall .mz-hint{display:none}
+.m-maze .mz-top{display:grid;gap:10px}
+.m-maze .mz.tall .mz-info{align-self:stretch;align-content:center;width:100%;max-height:152px;overflow:hidden;padding:8px 12px;gap:7px}
+.m-maze .mz.tall .mz-top{display:flex;align-items:baseline;gap:10px}
+.m-maze .mz.tall .mz-count b{font-size:32px}
+.m-maze .mz.tall .mz-pips{gap:4px}
+.m-maze .mz.tall .mz-pips i{width:11px;height:11px}
+.m-maze .mz.tall .mz-rule,.m-maze .mz.tall .mz-hint{display:none}
+.m-maze .mz.tall .mz-shield{font-size:15px;line-height:1.2;gap:8px}
 `;
 
   /* Recursive backtracker (with its own stack), then about 8% of the standing walls are opened to make loops. */
@@ -198,9 +203,9 @@
 
       /* ----- the page: a plaque for what is carried, the framed garden, a four-way pad ----- */
       const wrap = kit.el('div', 'mz wide');
-      wrap.innerHTML = '<div class="mz-info"><span class="mz-cap">Gold carried</span><div class="mz-count"><b>0</b><span>of ' + COINS + '</span></div>' +
+      wrap.innerHTML = '<div class="mz-info"><div class="mz-top"><span class="mz-cap">Gold</span><div class="mz-count"><b>0</b><span>of ' + COINS + '</span></div></div>' +
         '<div class="mz-pips" aria-hidden="true">' + U.range(COINS).map(() => '<i></i>').join('') + '</div>' +
-        (shieldI >= 0 ? '<div class="mz-rule"></div><div class="mz-shield">' + SHIELD_SVG + '<span>A shield lies somewhere in the maze.</span></div>' : '') +
+        (shieldI >= 0 ? '<div class="mz-rule"></div><div class="mz-shield">' + SHIELD_SVG + '<span>A shield lies in the maze.</span></div>' : '') +
         '<div class="mz-hint">Arrow keys or W A S D. Click a path you have seen to walk there.</div></div>' +
         '<div class="mz-frame"><i class="mz-c tl"></i><i class="mz-c tr"></i><i class="mz-c bl"></i><i class="mz-c br"></i><canvas role="img" aria-label="The hedge maze, seen from above by lantern light."></canvas></div>' +
         '<div class="mz-pad" role="group" aria-label="Walk">' + [[N, 'up'], [W, 'left'], [E, 'right'], [S, 'down']].map(k => '<button type="button" class="btn mz-key" data-d="' + k[0] + '" aria-label="Walk ' + k[1] + '">' + ARROW(k[0]) + '</button>').join('') + '<i class="mz-hub"></i></div>';
@@ -215,7 +220,7 @@
         if (!shieldEl) return;
         const mine = shieldBy === ctx.human;
         shieldEl.classList.toggle('won', mine); shieldEl.classList.toggle('gone', !!shieldBy && !mine);
-        shieldEl.querySelector('span').textContent = mine ? 'The shield is yours.' : shieldBy ? 'Someone has already been here.' : 'A shield lies somewhere in the maze.';
+        shieldEl.querySelector('span').textContent = mine ? 'The shield is yours.' : shieldBy ? 'Someone has already been here.' : 'A shield lies in the maze.';
       }
 
       /* ----- light and memory ----- */

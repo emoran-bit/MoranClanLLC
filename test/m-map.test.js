@@ -107,12 +107,13 @@ const STEPS = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
         const { plot } = nextDig(s, marks, STEPS);
         const box = await page.locator('.mp-plot[data-c="' + plot[0] + '"][data-r="' + plot[1] + '"]').boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        if (cache === 0 && n === 1) { await page.waitForTimeout(150); await page.screenshot({ path: shot('1280-mid') }); }
-        if ((await state(page)).found > cache) break;
+        const now = await state(page);
+        assert.strictEqual(now.digsLeft, 4 - n, 'every dig costs exactly one');
+        if (now.found > cache) break;
         /* digging the same plot again is refused and free */
-        const before = (await state(page)).digsLeft;
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        assert.strictEqual((await state(page)).digsLeft, before);
+        assert.strictEqual((await state(page)).digsLeft, now.digsLeft);
+        if (cache === 0 && n === 1) { await page.evaluate(() => { window.__paused = true; }); await page.waitForTimeout(350); await page.screenshot({ path: shot('1280-mid') }); await page.evaluate(() => { window.__paused = false; }); }
       }
       assert.strictEqual((await state(page)).found, cache + 1, 'cache ' + (cache + 1) + ' found within five digs');
       spent.push(truth);
@@ -154,9 +155,10 @@ const STEPS = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
         }
         await moveTo(plot[0], plot[1]);
         await page.keyboard.press('Enter');
-        if (cache === 0 && n === 2) { await page.waitForTimeout(150); await page.screenshot({ path: shot('390-mid') }); }
         const now = await state(page);
+        assert.strictEqual(now.digsLeft, 5 - n, 'every dig costs exactly one');
         if (now.found > cache) { unused += now.digsLeft; break; }
+        if (cache === 0 && n === 1) { await page.evaluate(() => { window.__paused = true; }); await page.waitForTimeout(350); await page.screenshot({ path: shot('390-mid') }); await page.evaluate(() => { window.__paused = false; }); }
       }
       assert.strictEqual((await state(page)).found, cache + 1);
       spent.push(truth);
@@ -235,7 +237,6 @@ const STEPS = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
       await checkLayout(page, vp);
       const s = await state(page);
       assert.deepStrictEqual([s.cols, s.rows, s.caches], [8, 6, 1]);
-      await page.tap ? null : null;
       const box = await page.locator('.mp-plot[data-c="' + s.cache[0] + '"][data-r="' + s.cache[1] + '"]').boundingBox();
       if (vp === PHONE) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       let o = await result(page);
